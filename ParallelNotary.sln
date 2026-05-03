@@ -1,9 +1,11 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-VisualStudioVersion = 17.14.36623.8 d17.14
+VisualStudioVersion = 17.14.36623.8
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ParallelNotary", "ParallelNotary\ParallelNotary.vcxproj", "{99805A7C-DFC4-511C-7607-B88366BCE707}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ParallelNotary_Tests", "ParallelNotary_Tests\ParallelNotary_Tests.vcxproj", "{28C6C2E8-D5D5-473D-BE76-C038FA15BB7C}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -15,6 +17,10 @@ Global
 		{99805A7C-DFC4-511C-7607-B88366BCE707}.Debug|x64.Build.0 = Debug|x64
 		{99805A7C-DFC4-511C-7607-B88366BCE707}.Release|x64.ActiveCfg = Release|x64
 		{99805A7C-DFC4-511C-7607-B88366BCE707}.Release|x64.Build.0 = Release|x64
+		{28C6C2E8-D5D5-473D-BE76-C038FA15BB7C}.Debug|x64.ActiveCfg = Debug|x64
+		{28C6C2E8-D5D5-473D-BE76-C038FA15BB7C}.Debug|x64.Build.0 = Debug|x64
+		{28C6C2E8-D5D5-473D-BE76-C038FA15BB7C}.Release|x64.ActiveCfg = Release|x64
+		{28C6C2E8-D5D5-473D-BE76-C038FA15BB7C}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
