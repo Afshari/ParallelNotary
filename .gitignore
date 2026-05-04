@@ -39,3 +39,8 @@ build/
 *.nvvp
 *.qdrep
 *.sqlite
+
+# Google Test
+googletest/
+googlemock/
+_deps/
