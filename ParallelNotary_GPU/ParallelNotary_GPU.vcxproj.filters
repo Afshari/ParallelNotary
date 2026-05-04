@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CudaCompile Include="kernel.cu" />
+    <CudaCompile Include="src\gpu\GPUMath.cu">
+      <Filter>src\gpu</Filter>
+    </CudaCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="src">
+      <UniqueIdentifier>{db0261cf-905e-426c-b91b-2fdbcd9acc3e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="inc">
+      <UniqueIdentifier>{9dcc85dd-1b24-4bc5-8af7-36e4d2c9dd6d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="inc\cpu">
+      <UniqueIdentifier>{10a2261d-6849-4c67-b921-04a3f96e095e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="inc\gpu">
+      <UniqueIdentifier>{79814f52-58fd-4b28-9d90-2cd7dea17639}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\cpu">
+      <UniqueIdentifier>{b0ae8390-badf-40b4-875c-e92a8cd94772}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\gpu">
+      <UniqueIdentifier>{9459b5da-1121-49ba-a071-328beb365603}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="inc\gpu\GPUMath.cuh">
+      <Filter>inc\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\gpu\GPUMath.h">
+      <Filter>inc\gpu</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

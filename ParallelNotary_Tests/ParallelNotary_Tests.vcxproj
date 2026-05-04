@@ -57,10 +57,13 @@
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
       <WarningLevel>Level3</WarningLevel>
+      <AdditionalIncludeDirectories>$(SolutionDir)ParallelNotary_GPU\inc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>cudart.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(CUDA_PATH)\lib\x64</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -110,6 +113,9 @@
   <ItemGroup>
     <ProjectReference Include="..\ParallelNotary\ParallelNotary.vcxproj">
       <Project>{99805a7c-dfc4-511c-7607-b88366bce707}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\ParallelNotary_GPU\ParallelNotary_GPU.vcxproj">
+      <Project>{26c7a2fe-5130-867c-2aff-3130133bc932}</Project>
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
