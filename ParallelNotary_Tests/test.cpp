@@ -1,11 +1,6 @@
 #include "pch.h"
 #include "gpu\GPUMath.h"
 
-TEST(TestCaseName, TestName) {
-  EXPECT_EQ(1, 1);
-  EXPECT_TRUE(true);
-}
-
 TEST(ModMultTests, BasicMultiplication)
 {
     uint64_t h_r[4] = { 0 };

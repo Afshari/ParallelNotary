@@ -88,6 +88,7 @@
     <CudaCompile Include="src\gpu\GPUMath.cu" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="inc\gpu\GPUGroup.h" />
     <ClInclude Include="inc\gpu\GPUMath.cuh" />
     <ClInclude Include="inc\gpu\GPUMath.h" />
   </ItemGroup>

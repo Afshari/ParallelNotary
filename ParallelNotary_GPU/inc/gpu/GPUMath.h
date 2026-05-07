@@ -2,7 +2,15 @@
 #include <stdint.h>
 
 // CPU-accessible declarations
-void ModMultWrapper(uint64_t* r, uint64_t* a, uint64_t* b);
 void ModMultSquareWrapper(uint64_t* r, uint64_t* a);
 
 void ModMultWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b);
+void ModInvWrapper_CPU(uint64_t* h_r);
+void ModSubWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b);
+void ModSubInPlaceWrapper_CPU(uint64_t* h_r, uint64_t* h_b);
+void ModNegWrapper_CPU(uint64_t* h_r, uint64_t* h_a);
+void ModNegInPlaceWrapper_CPU(uint64_t* h_r);
+void ModSqrWrapper_CPU(uint64_t* h_rp, uint64_t* h_up);
+void PointDoubleWrapper_CPU(uint64_t* h_px, uint64_t* h_py);
+void PointAddWrapper_CPU(uint64_t* h_px, uint64_t* h_py, uint64_t* h_qx, uint64_t* h_qy);
+void ComputePublicKeyWrapper_CPU(uint64_t* h_px, uint64_t* h_py, uint64_t* h_privkey);

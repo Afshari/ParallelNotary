@@ -24,6 +24,7 @@
 #include <cuda_runtime.h>
 #include <device_launch_parameters.h>
 #include <stdint.h>
+#include "GPUGroup.h"
 
 
 #define GRP_SIZE 1024
@@ -917,4 +918,96 @@ __device__ __noinline__ void _ModInvGrouped(uint64_t r[GRP_SIZE / 2 + 1][4]) {
 
   Load256(r[0], inverse);
 
+}
+
+__device__ void _PointDouble(uint64_t* px, uint64_t* py) {
+    uint64_t _s[4], _p2[4], prev_px[4], prev_py[4];
+    uint64_t dx5[5], dx4[4], dy[4];
+    uint64_t three[4] = { 3, 0, 0, 0 };
+    uint64_t two[4] = { 2, 0, 0, 0 };
+
+    // Save current point
+    Load256(prev_px, px);
+    Load256(prev_py, py);
+
+    // slope = 3*px^2 * inv(2*py)
+    _ModSqr(_p2, px);              // _p2 = px^2
+    _ModMult(dy, _p2, three);      // dy  = 3 * px^2
+
+    _ModMult(dx4, py, two);        // dx4 = 2 * py
+    dx5[0] = dx4[0];
+    dx5[1] = dx4[1];
+    dx5[2] = dx4[2];
+    dx5[3] = dx4[3];
+    dx5[4] = 0;
+    _ModInv(dx5);                  // dx5 = inv(2*py)
+    Load256(dx4, dx5);
+
+    _ModMult(_s, dy, dx4);         // s = 3*px^2 * inv(2*py)
+
+    // new_px = s^2 - 2*prev_px
+    _ModSqr(_p2, _s);              // _p2 = s^2
+    ModSub256(px, _p2, prev_px);   // px = s^2 - prev_px
+    ModSub256(px, prev_px);        // px = s^2 - 2*prev_px
+
+    // new_py = s*(prev_px - new_px) - prev_py
+    ModSub256(py, prev_px, px);    // py = prev_px - new_px
+    _ModMult(py, _s);              // py = s * (prev_px - new_px)
+    ModSub256(py, prev_py);        // py = s*(prev_px - new_px) - prev_py
+}
+
+__device__ void _PointAdd(uint64_t* px, uint64_t* py, uint64_t* qx, uint64_t* qy) {
+    uint64_t _s[4], _p2[4], prev_px[4], prev_py[4];
+    uint64_t dx5[5], dx4[4], dy[4];
+
+    // Save current point
+    Load256(prev_px, px);
+    Load256(prev_py, py);
+
+    // slope = (qy - py) * inv(qx - px)
+    ModSub256(dx5, qx, px);        // dx = qx - px
+    dx5[4] = 0;
+    _ModInv(dx5);                  // dx = inv(qx - px)
+    Load256(dx4, dx5);
+
+    ModSub256(dy, qy, py);         // dy = qy - py
+    _ModMult(_s, dy, dx4);         // s  = dy * inv(dx)
+
+    // new_px = s^2 - px - qx
+    _ModSqr(_p2, _s);              // _p2 = s^2
+    ModSub256(px, _p2, prev_px);   // px = s^2 - prev_px
+    ModSub256(px, qx);             // px = s^2 - prev_px - qx
+
+    // new_py = s*(prev_px - new_px) - prev_py
+    ModSub256(py, prev_px, px);    // py = prev_px - new_px
+    _ModMult(py, _s);              // py = s * (prev_px - new_px)
+    ModSub256(py, prev_py);        // py = s*(prev_px - new_px) - prev_py
+}
+
+__device__ void _ComputePublicKey(uint64_t* px, uint64_t* py, uint64_t* privkey) {
+    uint64_t ax[4], ay[4];
+    bool first = true;
+
+    // Initialize addend as G using precomputed table
+    Load256(ax, Gx);
+    Load256(ay, Gy);
+
+    for (int i = 0; i < 256; i++) {
+        uint64_t limb = privkey[i / 64];
+        int      bit = (i % 64);
+        bool     isOne = (limb >> bit) & 1ULL;
+
+        if (isOne) {
+            if (first) {
+                Load256(px, ax);
+                Load256(py, ay);
+                first = false;
+            }
+            else {
+                _PointAdd(px, py, ax, ay);
+            }
+        }
+
+        _PointDouble(ax, ay);
+    }
 }
