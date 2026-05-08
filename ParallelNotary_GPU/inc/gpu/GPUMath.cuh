@@ -24,6 +24,7 @@
 #include <cuda_runtime.h>
 #include <device_launch_parameters.h>
 #include <stdint.h>
+#include <stdio.h>
 #include "GPUGroup.h"
 
 
@@ -1011,3 +1012,381 @@ __device__ void _ComputePublicKey(uint64_t* px, uint64_t* py, uint64_t* privkey)
         _PointDouble(ax, ay);
     }
 }
+
+// ModSubN(r, a, b) — r = a - b mod n
+__device__ void ModSubN(uint64_t* r, uint64_t* a, uint64_t* b) {
+    uint64_t t;
+    uint64_t T[4];
+    USUBO(r[0], a[0], b[0]);
+    USUBC(r[1], a[1], b[1]);
+    USUBC(r[2], a[2], b[2]);
+    USUBC(r[3], a[3], b[3]);
+    USUB(t, 0ULL, 0ULL);
+    T[0] = 0xBFD25E8CD0364141ULL & t;
+    T[1] = 0xBAAEDCE6AF48A03BULL & t;
+    T[2] = 0xFFFFFFFFFFFFFFFEULL & t;
+    T[3] = 0xFFFFFFFFFFFFFFFFULL & t;
+    UADDO1(r[0], T[0]);
+    UADDC1(r[1], T[1]);
+    UADDC1(r[2], T[2]);
+    UADD1(r[3], T[3]);
+}
+
+// ModSubN(r, b) — r = r - b mod n  (in-place)
+__device__ void ModSubN(uint64_t* r, uint64_t* b) {
+    uint64_t t;
+    uint64_t T[4];
+    USUBO(r[0], r[0], b[0]);
+    USUBC(r[1], r[1], b[1]);
+    USUBC(r[2], r[2], b[2]);
+    USUBC(r[3], r[3], b[3]);
+    USUB(t, 0ULL, 0ULL);
+    T[0] = 0xBFD25E8CD0364141ULL & t;
+    T[1] = 0xBAAEDCE6AF48A03BULL & t;
+    T[2] = 0xFFFFFFFFFFFFFFFEULL & t;
+    T[3] = 0xFFFFFFFFFFFFFFFFULL & t;
+    UADDO1(r[0], T[0]);
+    UADDC1(r[1], T[1]);
+    UADDC1(r[2], T[2]);
+    UADD1(r[3], T[3]);
+}
+
+// ModNegN(r, a) — r = -a mod n
+__device__ void ModNegN(uint64_t* r, uint64_t* a) {
+    uint64_t t[4];
+    USUBO(t[0], 0ULL, a[0]);
+    USUBC(t[1], 0ULL, a[1]);
+    USUBC(t[2], 0ULL, a[2]);
+    USUBC(t[3], 0ULL, a[3]);
+    UADDO(r[0], t[0], 0xBFD25E8CD0364141ULL);
+    UADDC(r[1], t[1], 0xBAAEDCE6AF48A03BULL);
+    UADDC(r[2], t[2], 0xFFFFFFFFFFFFFFFEULL);
+    UADD(r[3], t[3], 0xFFFFFFFFFFFFFFFFULL);
+}
+
+// ModNegN(r) — r = -r mod n  (in-place)
+__device__ void ModNegN(uint64_t* r) {
+    uint64_t t[4];
+    USUBO(t[0], 0ULL, r[0]);
+    USUBC(t[1], 0ULL, r[1]);
+    USUBC(t[2], 0ULL, r[2]);
+    USUBC(t[3], 0ULL, r[3]);
+    UADDO(r[0], t[0], 0xBFD25E8CD0364141ULL);
+    UADDC(r[1], t[1], 0xBAAEDCE6AF48A03BULL);
+    UADDC(r[2], t[2], 0xFFFFFFFFFFFFFFFEULL);
+    UADD(r[3], t[3], 0xFFFFFFFFFFFFFFFFULL);
+}
+
+__device__ __forceinline__
+void UMultN(uint64_t* r, const uint64_t* a, uint64_t b)
+{
+    asm volatile(
+
+        // low products
+        "mul.lo.u64         %0, %5, %9;\n\t"
+        "mul.lo.u64         %1, %6, %9;\n\t"
+        "mul.lo.u64         %2, %7, %9;\n\t"
+        "mul.lo.u64         %3, %8, %9;\n\t"
+
+        // high/carry chain
+        "mad.hi.cc.u64      %1, %5, %9, %1;\n\t"
+        "madc.hi.cc.u64     %2, %6, %9, %2;\n\t"
+        "madc.hi.cc.u64     %3, %7, %9, %3;\n\t"
+        "madc.hi.u64        %4, %8, %9, 0;\n\t"
+
+        : "=l"(r[0]),
+        "=l"(r[1]),
+        "=l"(r[2]),
+        "=l"(r[3]),
+        "=l"(r[4])
+
+        : "l"(a[0]),
+        "l"(a[1]),
+        "l"(a[2]),
+        "l"(a[3]),
+        "l"(b)
+        );
+}
+
+__device__ __forceinline__ void _ReduceN(uint64_t* r512, uint64_t* h) {
+
+    uint64_t t0[5], t1[5];
+    uint64_t s0, s1, s2, s3, s4, s5;
+
+    // RC0 = 0x402da1732fc9bebf
+    // RC1 = 0x4551231950b75fc4
+
+    UMult(t0, h, 0x402da1732fc9bebfULL);
+    UMult(t1, h, 0x4551231950b75fc4ULL);
+
+    // ------------------------------------------------------------
+    // Build s0..s5
+    //
+    // s0 = t0[0]
+    // s1 = t0[1] + t1[0]
+    // s2 = t0[2] + t1[1] + h[0]
+    // s3 = t0[3] + t1[2] + h[1]
+    // s4 = t0[4] + t1[3] + h[2]
+    // s5 =          t1[4] + h[3]
+    // ------------------------------------------------------------
+
+    s0 = t0[0];
+
+    asm volatile(
+
+        // s1 = t0[1] + t1[0]
+        "add.cc.u64     %0, %6, %7;\n\t"
+
+        // s2 = t0[2] + t1[1] + carry
+        "addc.cc.u64    %1, %8, %9;\n\t"
+
+        // s3 = t0[3] + t1[2] + carry
+        "addc.cc.u64    %2, %10, %11;\n\t"
+
+        // s4 = t0[4] + t1[3] + carry
+        "addc.cc.u64    %3, %12, %13;\n\t"
+
+        // s5 = 0 + t1[4] + carry
+        "addc.u64       %4, 0, %14;\n\t"
+
+        : "=l"(s1),
+        "=l"(s2),
+        "=l"(s3),
+        "=l"(s4),
+        "=l"(s5)
+
+        : "l"(0ULL),
+
+        "l"(t0[1]), "l"(t1[0]),
+        "l"(t0[2]), "l"(t1[1]),
+        "l"(t0[3]), "l"(t1[2]),
+        "l"(t0[4]), "l"(t1[3]),
+        "l"(t1[4])
+        );
+
+    // ------------------------------------------------------------
+    // Add shifted h into s2..s5
+    // ------------------------------------------------------------
+
+    asm volatile(
+
+        "add.cc.u64     %0, %0, %4;\n\t"
+        "addc.cc.u64    %1, %1, %5;\n\t"
+        "addc.cc.u64    %2, %2, %6;\n\t"
+        "addc.u64       %3, %3, %7;\n\t"
+
+        : "+l"(s2),
+        "+l"(s3),
+        "+l"(s4),
+        "+l"(s5)
+
+        : "l"(h[0]),
+        "l"(h[1]),
+        "l"(h[2]),
+        "l"(h[3])
+        );
+
+    // ------------------------------------------------------------
+    // Add s into r512
+    // THIS is the critical carry chain
+    // ------------------------------------------------------------
+
+    asm volatile(
+
+        "add.cc.u64     %0, %0, %6;\n\t"
+        "addc.cc.u64    %1, %1, %7;\n\t"
+        "addc.cc.u64    %2, %2, %8;\n\t"
+        "addc.cc.u64    %3, %3, %9;\n\t"
+        "addc.cc.u64    %4, %4, %10;\n\t"
+        "addc.u64       %5, %5, %11;\n\t"
+
+        : "+l"(r512[0]),
+        "+l"(r512[1]),
+        "+l"(r512[2]),
+        "+l"(r512[3]),
+        "+l"(r512[4]),
+        "+l"(r512[5])
+
+        : "l"(s0),
+        "l"(s1),
+        "l"(s2),
+        "l"(s3),
+        "l"(s4),
+        "l"(s5)
+        );
+}
+
+__device__ __forceinline__ void _ModMultN(uint64_t* r,
+    const uint64_t* a,
+    const uint64_t* b) {
+
+    uint64_t r512[8];
+    uint64_t t[5];
+    uint64_t h[4];
+
+    // ------------------------------------------------------------
+    // Clear accumulator
+    // ------------------------------------------------------------
+
+#pragma unroll
+    for (int i = 0; i < 8; i++)
+        r512[i] = 0ULL;
+
+    // ============================================================
+    // Row 0
+    // r512 += a * b[0]
+    // ============================================================
+
+    UMultN(r512, (uint64_t*)a, b[0]);
+
+    // ============================================================
+    // Row 1
+    // r512[1..5] += a * b[1]
+    // ============================================================
+
+    UMultN(t, (uint64_t*)a, b[1]);
+
+    asm volatile(
+
+        "add.cc.u64     %0, %0, %5;\n\t"
+        "addc.cc.u64    %1, %1, %6;\n\t"
+        "addc.cc.u64    %2, %2, %7;\n\t"
+        "addc.cc.u64    %3, %3, %8;\n\t"
+        "addc.u64       %4, %4, %9;\n\t"
+
+        : "+l"(r512[1]),
+        "+l"(r512[2]),
+        "+l"(r512[3]),
+        "+l"(r512[4]),
+        "+l"(r512[5])
+
+        : "l"(t[0]),
+        "l"(t[1]),
+        "l"(t[2]),
+        "l"(t[3]),
+        "l"(t[4])
+        );
+
+    // ============================================================
+    // Row 2
+    // r512[2..6] += a * b[2]
+    // ============================================================
+
+    UMultN(t, (uint64_t*)a, b[2]);
+
+    asm volatile(
+
+        "add.cc.u64     %0, %0, %5;\n\t"
+        "addc.cc.u64    %1, %1, %6;\n\t"
+        "addc.cc.u64    %2, %2, %7;\n\t"
+        "addc.cc.u64    %3, %3, %8;\n\t"
+        "addc.u64       %4, %4, %9;\n\t"
+
+        : "+l"(r512[2]),
+        "+l"(r512[3]),
+        "+l"(r512[4]),
+        "+l"(r512[5]),
+        "+l"(r512[6])
+
+        : "l"(t[0]),
+        "l"(t[1]),
+        "l"(t[2]),
+        "l"(t[3]),
+        "l"(t[4])
+        );
+
+    // ============================================================
+    // Row 3
+    // r512[3..7] += a * b[3]
+    // ============================================================
+
+    UMultN(t, (uint64_t*)a, b[3]);
+
+    asm volatile(
+
+        "add.cc.u64     %0, %0, %5;\n\t"
+        "addc.cc.u64    %1, %1, %6;\n\t"
+        "addc.cc.u64    %2, %2, %7;\n\t"
+        "addc.cc.u64    %3, %3, %8;\n\t"
+        "addc.u64       %4, %4, %9;\n\t"
+
+        : "+l"(r512[3]),
+        "+l"(r512[4]),
+        "+l"(r512[5]),
+        "+l"(r512[6]),
+        "+l"(r512[7])
+
+        : "l"(t[0]),
+        "l"(t[1]),
+        "l"(t[2]),
+        "l"(t[3]),
+        "l"(t[4])
+        );
+
+    // ============================================================
+    // Pass 1
+    // Reduce r512[4..7]
+    // ============================================================
+
+    h[0] = r512[4];
+    h[1] = r512[5];
+    h[2] = r512[6];
+    h[3] = r512[7];
+
+    r512[4] = 0ULL;
+    r512[5] = 0ULL;
+    r512[6] = 0ULL;
+    r512[7] = 0ULL;
+
+    _ReduceN(r512, h);
+
+    // ============================================================
+    // Pass 2
+    // Reduce r512[4..6]
+    // ============================================================
+
+    h[0] = r512[4];
+    h[1] = r512[5];
+    h[2] = r512[6];
+    h[3] = 0ULL;
+
+    r512[4] = 0ULL;
+    r512[5] = 0ULL;
+    r512[6] = 0ULL;
+
+    _ReduceN(r512, h);
+
+    // ============================================================
+    // Pass 3
+    // Reduce r512[4..6]
+    // ============================================================
+
+    h[0] = r512[4];
+    h[1] = r512[5];
+    h[2] = r512[6];
+    h[3] = 0ULL;
+
+    r512[4] = 0ULL;
+    r512[5] = 0ULL;
+    r512[6] = 0ULL;
+
+    _ReduceN(r512, h);
+
+    // ============================================================
+    // Final result
+    // ============================================================
+
+    r[0] = r512[0];
+    r[1] = r512[1];
+    r[2] = r512[2];
+    r[3] = r512[3];
+
+    // Optional final conditional subtraction:
+    //
+    // if (r >= N)
+    //     r -= N;
+}
+
+
+
+

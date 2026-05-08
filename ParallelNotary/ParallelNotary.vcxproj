@@ -60,7 +60,7 @@
     </Link>
     <CudaCompile>
       <TargetMachinePlatform>64</TargetMachinePlatform>
-      <Include>%(Include)</Include>
+      <Include>$(SolutionDir)ParallelNotary_GPU\inc;%(Include)</Include>
       <CodeGeneration>compute_86,sm_86
 </CodeGeneration>
     </CudaCompile>
