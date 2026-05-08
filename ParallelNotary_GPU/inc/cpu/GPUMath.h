@@ -4,8 +4,8 @@
 // CPU-accessible declarations
 void ModMultSquareWrapper(uint64_t* r, uint64_t* a);
 
-void ModMultWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b);
 void ModInvWrapper_CPU(uint64_t* h_r);
+void ModInvNWrapper_CPU(uint64_t* h_r);
 void ModSubWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b);
 void ModSubInPlaceWrapper_CPU(uint64_t* h_r, uint64_t* h_b);
 void ModNegWrapper_CPU(uint64_t* h_r, uint64_t* h_a);
@@ -18,4 +18,6 @@ void ModSubNWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b);
 void ModSubNInPlaceWrapper_CPU(uint64_t* h_r, uint64_t* h_b);
 void ModNegNWrapper_CPU(uint64_t* h_r, uint64_t* h_a);
 void ModNegNInPlaceWrapper_CPU(uint64_t* h_r);
+void ModMultWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b);
+void ModMultInPlaceWrapper_CPU(uint64_t* h_r, uint64_t* h_a);
 void ModMultNWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b);

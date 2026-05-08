@@ -1,7 +1,5 @@
 #include "pch.h"
-#include "gpu\GPUMath.h"
-
-// ModNeg256(r, a)
+#include "cpu\GPUMath.h"
 
 TEST(ModNegTests, NegOfFiveThreeArg)
 {

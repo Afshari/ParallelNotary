@@ -57,11 +57,15 @@
     </Link>
     <CudaCompile>
       <TargetMachinePlatform>64</TargetMachinePlatform>
-      <Include>$(ProjectDir)inc;%(Include)</Include>
+      <Include>$(ProjectDir)inc;C:\vcpkg\installed\x64-windows\include;%(Include)</Include>
       <CodeGeneration>compute_86,sm_86
 </CodeGeneration>
       <GPUDebugInfo>false</GPUDebugInfo>
     </CudaCompile>
+    <CudaLink>
+      <AdditionalDependencies>gmp.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>C:\vcpkg\installed\x64-windows\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </CudaLink>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
@@ -82,16 +86,19 @@
       <TargetMachinePlatform>64</TargetMachinePlatform>
       <CodeGeneration>compute_86,sm_86
 </CodeGeneration>
+      <Include>$(ProjectDir)inc;%(Include)</Include>
     </CudaCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
     <CudaCompile Include="kernel.cu" />
+    <CudaCompile Include="src\gpu\CGBNCheck.cu" />
     <CudaCompile Include="src\gpu\GPUMath.cu" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="inc\gpu\GPUGroup.h" />
+    <ClInclude Include="inc\cpu\CGBNCheck.h" />
+    <ClInclude Include="inc\cpu\GPUGroup.h" />
+    <ClInclude Include="inc\cpu\GPUMath.h" />
     <ClInclude Include="inc\gpu\GPUMath.cuh" />
-    <ClInclude Include="inc\gpu\GPUMath.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

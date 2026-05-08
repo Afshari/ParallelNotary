@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "gpu\GPUMath.h"
+#include "cpu\GPUMath.h"
 
 
 TEST(PointDoubleTests, DoubleG)
