@@ -21,3 +21,15 @@ void ModNegNInPlaceWrapper_CPU(uint64_t* h_r);
 void ModMultWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b);
 void ModMultInPlaceWrapper_CPU(uint64_t* h_r, uint64_t* h_a);
 void ModMultNWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b);
+void SignWrapper_CPU(uint64_t* h_r, uint64_t* h_s, uint64_t* h_message, 
+	uint64_t* h_privkey, uint64_t* h_k);
+void VerifyWrapper_CPU(uint32_t* h_result, uint64_t* h_r, uint64_t* h_s,
+    uint64_t* h_message, uint64_t* h_pubkey_x, uint64_t* h_pubkey_y);
+
+void SignStep1Wrapper_CPU(uint64_t* h_rx, uint64_t* h_ry, uint64_t* h_k);
+void SignStep2Wrapper_CPU(uint64_t* h_r, uint64_t* h_rx);
+void SignStep3Wrapper_CPU(uint32_t* h_result, uint64_t* h_r);
+void SignStep4Wrapper_CPU(uint64_t* h_k_inv, uint64_t* h_k);
+void SignStep5Wrapper_CPU(uint64_t* h_tmp, uint64_t* h_r, uint64_t* h_privkey);
+void SignStep6Wrapper_CPU(uint64_t* h_inner, uint64_t* h_message, uint64_t* h_tmp);
+void SignStep7Wrapper_CPU(uint64_t* h_s, uint64_t* h_k_inv, uint64_t* h_inner);

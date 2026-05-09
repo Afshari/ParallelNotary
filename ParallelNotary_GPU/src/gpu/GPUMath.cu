@@ -447,6 +447,65 @@ void ComputePublicKeyWrapper_CPU(uint64_t* h_px, uint64_t* h_py, uint64_t* h_pri
 }
 
 // ---------------------------------------------------------------------------------------
+__global__ void SignWrapper(cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* s,
+    cgbn_mem_t<256>* message,
+    cgbn_mem_t<256>* privkey,
+    cgbn_mem_t<256>* k)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, S, MSG, PRIVKEY, K, P, N;
+
+    cgbn_load(env, MSG, message);
+    cgbn_load(env, PRIVKEY, privkey);
+    cgbn_load(env, K, k);
+    LoadP(env, P);
+    LoadN(env, N);
+
+    _Sign(env, R, S, MSG, PRIVKEY, K, P, N);
+
+    cgbn_store(env, r, R);
+    cgbn_store(env, s, S);
+}
+
+void SignWrapper_CPU(uint64_t* h_r,
+    uint64_t* h_s,
+    uint64_t* h_message,
+    uint64_t* h_privkey,
+    uint64_t* h_k)
+{
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_s;
+    cgbn_mem_t<256>* d_message;
+    cgbn_mem_t<256>* d_privkey;
+    cgbn_mem_t<256>* d_k;
+
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_s, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_message, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_privkey, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_k, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_message, h_message, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_privkey, h_privkey, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_k, h_k, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignWrapper << <1, TPI >> > (d_r, d_s, d_message, d_privkey, d_k);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_s, d_s, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_r);
+    cudaFree(d_s);
+    cudaFree(d_message);
+    cudaFree(d_privkey);
+    cudaFree(d_k);
+}
+
+
+// ---------------------------------------------------------------------------------------
 // Wrapper for r = a - b mod N
 __global__ void ModSubNWrapper(cgbn_mem_t<256>* r,
     cgbn_mem_t<256>* a,
@@ -627,3 +686,397 @@ void ModMultNWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b)
     cudaFree(d_b);
 }
 
+// ---------------------------------------------------------------------------------------
+__global__ void VerifyWrapper(uint32_t* result,
+    cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* s,
+    cgbn_mem_t<256>* message,
+    cgbn_mem_t<256>* pubkey_x,
+    cgbn_mem_t<256>* pubkey_y)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, S, MSG, PX, PY, P, N;
+
+    cgbn_load(env, R, r);
+    cgbn_load(env, S, s);
+    cgbn_load(env, MSG, message);
+    cgbn_load(env, PX, pubkey_x);
+    cgbn_load(env, PY, pubkey_y);
+    LoadP(env, P);
+    LoadN(env, N);
+
+    uint32_t res = _Verify(env, R, S, MSG, PX, PY, P, N);
+
+    if (threadIdx.x == 0)
+        *result = res;
+}
+
+void VerifyWrapper_CPU(uint32_t* h_result,
+    uint64_t* h_r,
+    uint64_t* h_s,
+    uint64_t* h_message,
+    uint64_t* h_pubkey_x,
+    uint64_t* h_pubkey_y)
+{
+    uint32_t* d_result;
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_s;
+    cgbn_mem_t<256>* d_message;
+    cgbn_mem_t<256>* d_pubkey_x;
+    cgbn_mem_t<256>* d_pubkey_y;
+
+    cudaMalloc(&d_result, sizeof(uint32_t));
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_s, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_message, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_pubkey_x, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_pubkey_y, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_r, h_r, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_s, h_s, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_message, h_message, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_pubkey_x, h_pubkey_x, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_pubkey_y, h_pubkey_y, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    VerifyWrapper << <1, TPI >> > (d_result, d_r, d_s, d_message, d_pubkey_x, d_pubkey_y);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_result, d_result, sizeof(uint32_t), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_result);
+    cudaFree(d_r);
+    cudaFree(d_s);
+    cudaFree(d_message);
+    cudaFree(d_pubkey_x);
+    cudaFree(d_pubkey_y);
+}
+
+// ---------------------------------------------------------------------------------------
+// Step 1: r_point = k * G
+// Input:  k (the random nonce)
+// Output: rx, ry (the point k*G on secp256k1)
+// ---------------------------------------------------------------------------------------
+__global__ void SignStep1Kernel(cgbn_mem_t<256>* rx,
+    cgbn_mem_t<256>* ry,
+    cgbn_mem_t<256>* k)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t RX, RY, K, P;
+
+    cgbn_load(env, K, k);
+    LoadP(env, P);
+
+    // Reuse _ComputePublicKey since r_point = k * G
+    // is the same operation as computing a public key
+    _ComputePublicKey(env, RX, RY, K, P);
+
+    cgbn_store(env, rx, RX);
+    cgbn_store(env, ry, RY);
+}
+
+void SignStep1Wrapper_CPU(uint64_t* h_rx, uint64_t* h_ry, uint64_t* h_k)
+{
+    cgbn_mem_t<256>* d_rx;
+    cgbn_mem_t<256>* d_ry;
+    cgbn_mem_t<256>* d_k;
+
+    cudaMalloc(&d_rx, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_ry, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_k, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_k, h_k, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignStep1Kernel << <1, TPI >> > (d_rx, d_ry, d_k);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_rx, d_rx, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_ry, d_ry, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_rx);
+    cudaFree(d_ry);
+    cudaFree(d_k);
+}
+
+// ---------------------------------------------------------------------------------------
+// Step 2: r = r_point.x mod n
+// Input:  rx (x coordinate of r_point)
+// Output: r
+// ---------------------------------------------------------------------------------------
+__global__ void SignStep2Kernel(cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* rx)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, RX, N;
+
+    cgbn_load(env, RX, rx);
+    LoadN(env, N);
+
+    cgbn_rem(env, R, RX, N);
+
+    cgbn_store(env, r, R);
+}
+
+void SignStep2Wrapper_CPU(uint64_t* h_r, uint64_t* h_rx)
+{
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_rx;
+
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_rx, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_rx, h_rx, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignStep2Kernel << <1, TPI >> > (d_r, d_rx);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_r);
+    cudaFree(d_rx);
+}
+
+// ---------------------------------------------------------------------------------------
+// Step 3: Check if r == 0
+// Input:  r
+// Output: 1 if r == 0 (must retry with new k), 0 if r != 0 (continue)
+// ---------------------------------------------------------------------------------------
+__global__ void SignStep3Kernel(uint32_t* result,
+    cgbn_mem_t<256>* r)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R;
+
+    cgbn_load(env, R, r);
+
+    uint32_t is_zero = (cgbn_compare_ui32(env, R, 0) == 0) ? 1 : 0;
+
+    if (threadIdx.x == 0)
+        *result = is_zero;
+}
+
+void SignStep3Wrapper_CPU(uint32_t* h_result, uint64_t* h_r)
+{
+    uint32_t* d_result;
+    cgbn_mem_t<256>* d_r;
+
+    cudaMalloc(&d_result, sizeof(uint32_t));
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_r, h_r, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignStep3Kernel << <1, TPI >> > (d_result, d_r);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_result, d_result, sizeof(uint32_t), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_result);
+    cudaFree(d_r);
+}
+
+// ---------------------------------------------------------------------------------------
+// Step 4: k_inv = inv(k) mod n
+// Input:  k (the random nonce)
+// Output: k_inv
+// ---------------------------------------------------------------------------------------
+__global__ void SignStep4Kernel(cgbn_mem_t<256>* k_inv,
+    cgbn_mem_t<256>* k)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t K, N;
+
+    cgbn_load(env, K, k);
+    LoadN(env, N);
+
+    _ModInvN(env, K, N);
+
+    cgbn_store(env, k_inv, K);
+}
+
+void SignStep4Wrapper_CPU(uint64_t* h_k_inv, uint64_t* h_k)
+{
+    cgbn_mem_t<256>* d_k_inv;
+    cgbn_mem_t<256>* d_k;
+
+    cudaMalloc(&d_k_inv, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_k, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_k, h_k, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignStep4Kernel << <1, TPI >> > (d_k_inv, d_k);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_k_inv, d_k_inv, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_k_inv);
+    cudaFree(d_k);
+}
+
+// ---------------------------------------------------------------------------------------
+// Step 5: tmp = r * privkey mod n
+// Input:  r, privkey
+// Output: tmp
+// ---------------------------------------------------------------------------------------
+__global__ void SignStep5Kernel(cgbn_mem_t<256>* tmp,
+    cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* privkey)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, PRIVKEY, TMP, N;
+
+    cgbn_load(env, R, r);
+    cgbn_load(env, PRIVKEY, privkey);
+    LoadN(env, N);
+
+    _ModMultN(env, TMP, R, PRIVKEY, N);
+
+    cgbn_store(env, tmp, TMP);
+}
+
+void SignStep5Wrapper_CPU(uint64_t* h_tmp,
+    uint64_t* h_r,
+    uint64_t* h_privkey)
+{
+    cgbn_mem_t<256>* d_tmp;
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_privkey;
+
+    cudaMalloc(&d_tmp, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_privkey, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_r, h_r, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_privkey, h_privkey, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignStep5Kernel << <1, TPI >> > (d_tmp, d_r, d_privkey);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_tmp, d_tmp, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_tmp);
+    cudaFree(d_r);
+    cudaFree(d_privkey);
+}
+
+// ---------------------------------------------------------------------------------------
+// Step 6: inner = (message + tmp) mod n
+// Input:  message, tmp
+// Output: inner
+// NOTE:   message + tmp can overflow 256 bits — use wide addition
+// ---------------------------------------------------------------------------------------
+__global__ void SignStep6Kernel(cgbn_mem_t<256>* inner,
+    cgbn_mem_t<256>* message,
+    cgbn_mem_t<256>* tmp)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t MESSAGE, TMP, INNER, N;
+
+    cgbn_load(env, MESSAGE, message);
+    cgbn_load(env, TMP, tmp);
+    LoadN(env, N);
+
+    // Use wide addition to handle overflow
+    // cgbn_add returns the carry (1 if overflow)
+    int32_t carry = cgbn_add(env, INNER, MESSAGE, TMP);
+
+    // If overflow, we need to add carry * 2^256 mod n
+    // 2^256 mod n = 2^256 - n (since 2^256 = 1*n + (2^256 - n))
+    if (carry) {
+        // 2^256 mod n as a cgbn_t
+        env256_t::cgbn_t correction;
+        // 2^256 mod n = n's complement = subtract n from 0 with borrow handled
+        // Actually: 2^256 mod n = 2^256 - n
+        // We compute: INNER = INNER + (2^256 mod n)
+        // 2^256 mod n = 0x14551231950b75fc4402da1732fc9bebf
+        cgbn_set_ui32(env, correction, 0);
+        cgbn_insert_bits_ui32(env, correction, correction, 0, 32, 0x2FC9BEBFu);
+        cgbn_insert_bits_ui32(env, correction, correction, 32, 32, 0x402DA173u);
+        cgbn_insert_bits_ui32(env, correction, correction, 64, 32, 0x50B75FC4u);
+        cgbn_insert_bits_ui32(env, correction, correction, 96, 32, 0x45512319u);
+        cgbn_insert_bits_ui32(env, correction, correction, 128, 32, 0x00000001u);
+        cgbn_add(env, INNER, INNER, correction);
+    }
+
+    // Final reduction mod n
+    cgbn_rem(env, INNER, INNER, N);
+
+    cgbn_store(env, inner, INNER);
+}
+
+void SignStep6Wrapper_CPU(uint64_t* h_inner,
+    uint64_t* h_message,
+    uint64_t* h_tmp)
+{
+    cgbn_mem_t<256>* d_inner;
+    cgbn_mem_t<256>* d_message;
+    cgbn_mem_t<256>* d_tmp;
+
+    cudaMalloc(&d_inner, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_message, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_tmp, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_message, h_message, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_tmp, h_tmp, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignStep6Kernel << <1, TPI >> > (d_inner, d_message, d_tmp);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_inner, d_inner, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_inner);
+    cudaFree(d_message);
+    cudaFree(d_tmp);
+}
+
+// ---------------------------------------------------------------------------------------
+// Step 7: s = k_inv * inner mod n
+// Input:  k_inv, inner
+// Output: s
+// ---------------------------------------------------------------------------------------
+__global__ void SignStep7Kernel(cgbn_mem_t<256>* s,
+    cgbn_mem_t<256>* k_inv,
+    cgbn_mem_t<256>* inner)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t K_INV, INNER, S, N;
+
+    cgbn_load(env, K_INV, k_inv);
+    cgbn_load(env, INNER, inner);
+    LoadN(env, N);
+
+    _ModMultN(env, S, K_INV, INNER, N);
+
+    cgbn_store(env, s, S);
+}
+
+void SignStep7Wrapper_CPU(uint64_t* h_s,
+    uint64_t* h_k_inv,
+    uint64_t* h_inner)
+{
+    cgbn_mem_t<256>* d_s;
+    cgbn_mem_t<256>* d_k_inv;
+    cgbn_mem_t<256>* d_inner;
+
+    cudaMalloc(&d_s, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_k_inv, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_inner, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_k_inv, h_k_inv, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_inner, h_inner, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignStep7Kernel << <1, TPI >> > (d_s, d_k_inv, d_inner);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_s, d_s, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_s);
+    cudaFree(d_k_inv);
+    cudaFree(d_inner);
+}

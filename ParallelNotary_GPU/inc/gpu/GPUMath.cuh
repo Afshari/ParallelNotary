@@ -9,7 +9,8 @@
 #include <gmp.h>
 #include <cgbn/cgbn.h>
 
-#define NBBLOCK 5
+
+//#define NBBLOCK 5
 static const int TPI = 4;
 typedef cgbn_context_t<TPI>        context_t;
 typedef cgbn_env_t<context_t, 256> env256_t;
@@ -176,6 +177,72 @@ __device__ void _ModSqr(env256_t& env,
     cgbn_rem_wide(env, rp, wide, P);   // rp = wide mod P
 }
 
+// ---------------------------------------------------------------------------------------
+// __device__ ModSubN(r, a, b) — r = a - b mod N
+__device__ void ModSubN(env256_t& env,
+    env256_t::cgbn_t& r,
+    env256_t::cgbn_t& a,
+    env256_t::cgbn_t& b,
+    env256_t::cgbn_t& N)
+{
+    int32_t borrow = cgbn_sub(env, r, a, b);
+    if (borrow)
+        cgbn_add(env, r, r, N);
+}
+
+// ---------------------------------------------------------------------------------------
+// __device__ ModSubN(r, b) — r = r - b mod N  (in-place)
+__device__ void ModSubN(env256_t& env,
+    env256_t::cgbn_t& r,
+    env256_t::cgbn_t& b,
+    env256_t::cgbn_t& N)
+{
+    int32_t borrow = cgbn_sub(env, r, r, b);
+    if (borrow)
+        cgbn_add(env, r, r, N);
+}
+
+// ---------------------------------------------------------------------------------------
+// __device__ ModNegN(r, a) — r = -a mod N
+// -a mod N = N - a = 0 - a mod N
+__device__ void ModNegN(env256_t& env,
+    env256_t::cgbn_t& r,
+    env256_t::cgbn_t& a,
+    env256_t::cgbn_t& N)
+{
+    // 0 - a mod N: ModSubN handles underflow by adding N back
+    // when a=0: 0-0=0, no correction needed -> result=0
+    // when a>0: 0-a underflows, add N back -> result=N-a
+    env256_t::cgbn_t zero;
+    cgbn_set_ui32(env, zero, 0);
+    ModSubN(env, r, zero, a, N);
+}
+
+// __device__ ModNegN(r) — r = -r mod N  (in-place)
+__device__ void ModNegN(env256_t& env,
+    env256_t::cgbn_t& r,
+    env256_t::cgbn_t& N)
+{
+    env256_t::cgbn_t zero, tmp;
+    cgbn_set_ui32(env, zero, 0);
+    cgbn_set(env, tmp, r);
+    ModSubN(env, r, zero, tmp, N);
+}
+
+
+// ---------------------------------------------------------------------------------------
+// __device__ _ModMultN — r = a * b mod N
+__device__ void _ModMultN(env256_t& env,
+    env256_t::cgbn_t& r,
+    env256_t::cgbn_t& a,
+    env256_t::cgbn_t& b,
+    env256_t::cgbn_t& N)
+{
+    env256_t::cgbn_wide_t wide;
+    cgbn_mul_wide(env, wide, a, b);  // full 512-bit product
+    cgbn_rem_wide(env, r, wide, N);  // r = wide mod N
+}
+
 
 // ---------------------------------------------------------------------------------------
 // __device__ _PointDouble(px, py) — (px, py) = 2*(px, py) on secp256k1
@@ -243,33 +310,33 @@ __device__ void _PointAdd(env256_t& env,
 }
 
 // ---------------------------------------------------------------------------------------
-// __device__ _ComputePublicKey(px, py, privkey)
-__device__ void _ComputePublicKey(env256_t& env,
-    env256_t::cgbn_t& px,
-    env256_t::cgbn_t& py,
-    env256_t::cgbn_t& privkey,
+// __device__ _PointScalarMult — result = scalar * (base_x, base_y)
+// General scalar multiplication for any base point
+__device__ void _PointScalarMult(env256_t& env,
+    env256_t::cgbn_t& rx,
+    env256_t::cgbn_t& ry,
+    env256_t::cgbn_t& base_x,
+    env256_t::cgbn_t& base_y,
+    env256_t::cgbn_t& scalar,
     env256_t::cgbn_t& P)
 {
     env256_t::cgbn_t ax, ay;
     bool first = true;
 
-    // Load G as starting addend
-    cgbn_load(env, ax, (cgbn_mem_t<256>*)Gx);
-    cgbn_load(env, ay, (cgbn_mem_t<256>*)Gy);
+    cgbn_set(env, ax, base_x);
+    cgbn_set(env, ay, base_y);
 
     for (int i = 0; i < 256; i++) {
-        // extract bit i from privkey
-        uint32_t limb = cgbn_extract_bits_ui32(env, privkey, i, 1);
-        bool isOne = (limb == 1);
+        uint32_t bit = cgbn_extract_bits_ui32(env, scalar, i, 1);
 
-        if (isOne) {
+        if (bit == 1) {
             if (first) {
-                cgbn_set(env, px, ax);
-                cgbn_set(env, py, ay);
+                cgbn_set(env, rx, ax);
+                cgbn_set(env, ry, ay);
                 first = false;
             }
             else {
-                _PointAdd(env, px, py, ax, ay, P);
+                _PointAdd(env, rx, ry, ax, ay, P);
             }
         }
 
@@ -279,70 +346,106 @@ __device__ void _ComputePublicKey(env256_t& env,
 
 
 // ---------------------------------------------------------------------------------------
-// __device__ ModSubN(r, a, b) — r = a - b mod N
-__device__ void ModSubN(env256_t& env,
-    env256_t::cgbn_t& r,
-    env256_t::cgbn_t& a,
-    env256_t::cgbn_t& b,
-    env256_t::cgbn_t& N)
-{
-    int32_t borrow = cgbn_sub(env, r, a, b);
-    if (borrow)
-        cgbn_add(env, r, r, N);
+// __device__ _ComputePublicKey(px, py, privkey)
+__device__ void _ComputePublicKey(env256_t& env,
+    env256_t::cgbn_t& px,
+    env256_t::cgbn_t& py,
+    env256_t::cgbn_t& privkey,
+    env256_t::cgbn_t& P) {
+
+    env256_t::cgbn_t gx, gy;
+    cgbn_load(env, gx, (cgbn_mem_t<256>*)Gx);
+    cgbn_load(env, gy, (cgbn_mem_t<256>*)Gy);
+    _PointScalarMult(env, px, py, gx, gy, privkey, P);
 }
 
 // ---------------------------------------------------------------------------------------
-// __device__ ModSubN(r, b) — r = r - b mod N  (in-place)
-__device__ void ModSubN(env256_t& env,
+// __device__ _Sign(r, s, message, privkey, k)
+__device__ void _Sign(env256_t& env,
     env256_t::cgbn_t& r,
-    env256_t::cgbn_t& b,
+    env256_t::cgbn_t& s,
+    env256_t::cgbn_t& message,
+    env256_t::cgbn_t& privkey,
+    env256_t::cgbn_t& k,
+    env256_t::cgbn_t& P,
     env256_t::cgbn_t& N)
 {
-    int32_t borrow = cgbn_sub(env, r, r, b);
-    if (borrow)
-        cgbn_add(env, r, r, N);
+    env256_t::cgbn_t rx, ry, k_inv, k_saved, tmp, inner, correction;
+
+    // Save k before _ComputePublicKey uses it
+    cgbn_set(env, k_saved, k);
+
+    // Step 1: r_point = k * G
+    _ComputePublicKey(env, rx, ry, k, P);
+
+    // Step 2: r = r_point.x mod n
+    cgbn_rem(env, r, rx, N);
+
+    // Step 3: k_inv = inv(k) mod n — use saved k!
+    cgbn_set(env, k_inv, k_saved);
+    _ModInvN(env, k_inv, N);
+
+    // Step 4: tmp = r * privkey mod n
+    _ModMultN(env, tmp, r, privkey, N);
+
+    // Step 5/6: inner = (message + tmp) mod n
+    // message + tmp can overflow 256 bits — handle carry explicitly
+    int32_t carry = cgbn_add(env, inner, message, tmp);
+    if (carry) {
+        // Add 2^256 mod n = 0x14551231950b75fc4402da1732fc9bebf
+        cgbn_set_ui32(env, correction, 0);
+        cgbn_insert_bits_ui32(env, correction, correction, 0, 32, 0x2FC9BEBFu);
+        cgbn_insert_bits_ui32(env, correction, correction, 32, 32, 0x402DA173u);
+        cgbn_insert_bits_ui32(env, correction, correction, 64, 32, 0x50B75FC4u);
+        cgbn_insert_bits_ui32(env, correction, correction, 96, 32, 0x45512319u);
+        cgbn_insert_bits_ui32(env, correction, correction, 128, 32, 0x00000001u);
+        cgbn_add(env, inner, inner, correction);
+    }
+    cgbn_rem(env, inner, inner, N);
+
+    // Step 7: s = k_inv * inner mod n
+    _ModMultN(env, s, k_inv, inner, N);
 }
 
 // ---------------------------------------------------------------------------------------
-// __device__ ModNegN(r, a) — r = -a mod N
-// -a mod N = N - a = 0 - a mod N
-__device__ void ModNegN(env256_t& env,
+// __device__ _Verify — returns 1 if valid, 0 if not
+__device__ uint32_t _Verify(env256_t& env,
     env256_t::cgbn_t& r,
-    env256_t::cgbn_t& a,
+    env256_t::cgbn_t& s,
+    env256_t::cgbn_t& message,
+    env256_t::cgbn_t& pubkey_x,
+    env256_t::cgbn_t& pubkey_y,
+    env256_t::cgbn_t& P,
     env256_t::cgbn_t& N)
 {
-    // 0 - a mod N: ModSubN handles underflow by adding N back
-    // when a=0: 0-0=0, no correction needed -> result=0
-    // when a>0: 0-a underflows, add N back -> result=N-a
-    env256_t::cgbn_t zero;
-    cgbn_set_ui32(env, zero, 0);
-    ModSubN(env, r, zero, a, N);
+    env256_t::cgbn_t s_inv, u, v, cx, cy, ux, uy;
+
+    // s_inv = inv(s) mod n
+    cgbn_set(env, s_inv, s);
+    _ModInvN(env, s_inv, N);
+
+    // u = message * s_inv mod n
+    _ModMultN(env, u, message, s_inv, N);
+
+    // v = r * s_inv mod n
+    _ModMultN(env, v, r, s_inv, N);
+
+    // cx,cy = u*G
+    _PointScalarMult(env, cx, cy, pubkey_x, pubkey_y, u, P);
+    // wait - u*G needs G not pubkey. Let me fix:
+    env256_t::cgbn_t gx, gy;
+    cgbn_load(env, gx, (cgbn_mem_t<256>*)Gx);
+    cgbn_load(env, gy, (cgbn_mem_t<256>*)Gy);
+
+    _PointScalarMult(env, cx, cy, gx, gy, u, P);       // cx,cy = u*G
+    _PointScalarMult(env, ux, uy, pubkey_x, pubkey_y, v, P); // ux,uy = v*pubkey
+
+    // c_point = u*G + v*pubkey
+    _PointAdd(env, cx, cy, ux, uy, P);
+
+    // check c_point.x mod n == r
+    cgbn_rem(env, cx, cx, N);
+    return cgbn_equals(env, cx, r) ? 1 : 0;
 }
-
-// __device__ ModNegN(r) — r = -r mod N  (in-place)
-__device__ void ModNegN(env256_t& env,
-    env256_t::cgbn_t& r,
-    env256_t::cgbn_t& N)
-{
-    env256_t::cgbn_t zero, tmp;
-    cgbn_set_ui32(env, zero, 0);
-    cgbn_set(env, tmp, r);
-    ModSubN(env, r, zero, tmp, N);
-}
-
-
-// ---------------------------------------------------------------------------------------
-// __device__ _ModMultN — r = a * b mod N
-__device__ void _ModMultN(env256_t& env,
-    env256_t::cgbn_t& r,
-    env256_t::cgbn_t& a,
-    env256_t::cgbn_t& b,
-    env256_t::cgbn_t& N)
-{
-    env256_t::cgbn_wide_t wide;
-    cgbn_mul_wide(env, wide, a, b);  // full 512-bit product
-    cgbn_rem_wide(env, r, wide, N);  // r = wide mod N
-}
-
 
 

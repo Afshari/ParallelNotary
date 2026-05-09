@@ -61,6 +61,7 @@
       <CodeGeneration>compute_86,sm_86
 </CodeGeneration>
       <GPUDebugInfo>false</GPUDebugInfo>
+      <GenerateRelocatableDeviceCode>false</GenerateRelocatableDeviceCode>
     </CudaCompile>
     <CudaLink>
       <AdditionalDependencies>gmp.lib;%(AdditionalDependencies)</AdditionalDependencies>
