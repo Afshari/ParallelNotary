@@ -99,9 +99,13 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="CGBNTests.cpp" />
     <ClCompile Include="ComputePublicKeyTests.cpp" />
+    <ClCompile Include="ECDSATests.cpp" />
+    <ClCompile Include="ModInvNTests.cpp" />
     <ClCompile Include="ModInvTests.cpp" />
     <ClCompile Include="ModMultNTests.cpp" />
+    <ClCompile Include="ModMultTests.cpp" />
     <ClCompile Include="ModNegNTests.cpp" />
     <ClCompile Include="ModNegTests.cpp" />
     <ClCompile Include="ModSqrTests.cpp" />
@@ -110,7 +114,7 @@
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="test.cpp" />
+    <ClCompile Include="SignStepsTests.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ParallelNotary\ParallelNotary.vcxproj">

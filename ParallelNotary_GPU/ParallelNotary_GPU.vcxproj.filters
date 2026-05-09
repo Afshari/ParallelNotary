@@ -5,6 +5,9 @@
     <CudaCompile Include="src\gpu\GPUMath.cu">
       <Filter>src\gpu</Filter>
     </CudaCompile>
+    <CudaCompile Include="src\gpu\CGBNCheck.cu">
+      <Filter>src\gpu</Filter>
+    </CudaCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="src">
@@ -30,11 +33,14 @@
     <ClInclude Include="inc\gpu\GPUMath.cuh">
       <Filter>inc\gpu</Filter>
     </ClInclude>
-    <ClInclude Include="inc\gpu\GPUMath.h">
-      <Filter>inc\gpu</Filter>
+    <ClInclude Include="inc\cpu\CGBNCheck.h">
+      <Filter>inc\cpu</Filter>
     </ClInclude>
-    <ClInclude Include="inc\gpu\GPUGroup.h">
-      <Filter>inc\gpu</Filter>
+    <ClInclude Include="inc\cpu\GPUGroup.h">
+      <Filter>inc\cpu</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\cpu\GPUMath.h">
+      <Filter>inc\cpu</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

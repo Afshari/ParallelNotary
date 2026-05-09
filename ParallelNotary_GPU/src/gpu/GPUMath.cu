@@ -1,216 +1,403 @@
 #include "gpu/GPUMath.cuh"
 
 
-// Wrapper for r = a * a (squaring)
-__global__ void ModMultSquareWrapper(uint64_t* r, uint64_t* a)
+// ---------------------------------------------------------------------------------------
+// Wrapper for r = a * b mod P
+__global__ void ModMultWrapper(cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* a,
+    cgbn_mem_t<256>* b)
 {
-    _ModMult(r, a);
-}
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t A, B, R, P;
 
-// Wrapper for r = a * b
-__global__ void ModMultWrapper(uint64_t* r, uint64_t* a, uint64_t* b)
-{
-    _ModMult(r, a, b);
+    cgbn_load(env, A, a);
+    cgbn_load(env, B, b);
+    LoadP(env, P);
+
+    _ModMult(env, R, A, B, P);
+    cgbn_store(env, r, R);
 }
 
 void ModMultWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b)
 {
-    uint64_t* d_r, * d_a, * d_b;
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_a;
+    cgbn_mem_t<256>* d_b;
 
-    cudaMalloc(&d_r, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_a, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_b, 4 * sizeof(uint64_t));
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_a, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_b, sizeof(cgbn_mem_t<256>));
 
-    cudaMemcpy(d_a, h_a, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_b, h_b, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_a, h_a, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_b, h_b, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
 
-    ModMultWrapper << <1, 1 >> > (d_r, d_a, d_b);
+    ModMultWrapper << <1, TPI >> > (d_r, d_a, d_b);
     cudaDeviceSynchronize();
 
-    cudaMemcpy(h_r, d_r, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
 
     cudaFree(d_r);
     cudaFree(d_a);
     cudaFree(d_b);
 }
 
+// ---------------------------------------------------------------------------------------
+// Wrapper for r = r * a mod P  (in-place)
+__global__ void ModMultInPlaceWrapper(cgbn_mem_t<256>* r, cgbn_mem_t<256>* a)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, A, P;
+
+    cgbn_load(env, R, r);
+    cgbn_load(env, A, a);
+    LoadP(env, P);
+
+    _ModMult(env, R, A, P);
+    cgbn_store(env, r, R);
+}
+
+void ModMultInPlaceWrapper_CPU(uint64_t* h_r, uint64_t* h_a)
+{
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_a;
+
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_a, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_r, h_r, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_a, h_a, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    ModMultInPlaceWrapper << <1, TPI >> > (d_r, d_a);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_r);
+    cudaFree(d_a);
+}
+
+// ---------------------------------------------------------------------------------------
 // Wrapper for GPU (global kernel)
-__global__ void ModInvWrapper(uint64_t* R) {
-    _ModInv(R);
+__global__ void ModInvWrapper(cgbn_mem_t<256>* R)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t r, P;
+
+    cgbn_load(env, r, R);
+    LoadP(env, P);
+
+    _ModInv(env, r, P);
+
+    cgbn_store(env, R, r);
 }
 
+// ---------------------------------------------------------------------------------------
 // Wrapper for CPU (host function to call from GoogleTest)
-void ModInvWrapper_CPU(uint64_t* h_r) {
-    uint64_t* d_r;
+void ModInvWrapper_CPU(uint64_t* h_r)
+{
+    cgbn_mem_t<256>* d_r;
 
-    cudaMalloc(&d_r, NBBLOCK * sizeof(uint64_t));
-    cudaMemcpy(d_r, h_r, NBBLOCK * sizeof(uint64_t), cudaMemcpyHostToDevice);
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMemcpy(d_r, h_r, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
 
-    ModInvWrapper << <1, 1 >> > (d_r);
+    ModInvWrapper << <1, TPI >> > (d_r);
     cudaDeviceSynchronize();
 
-    cudaMemcpy(h_r, d_r, NBBLOCK * sizeof(uint64_t), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
 
     cudaFree(d_r);
 }
 
+// ---------------------------------------------------------------------------------------
+__global__ void ModInvNWrapper(cgbn_mem_t<256>* R)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t r, N;
+
+    cgbn_load(env, r, R);
+    LoadN(env, N);
+
+    _ModInvN(env, r, N);
+
+    cgbn_store(env, R, r);
+}
+
+// ---------------------------------------------------------------------------------------
+void ModInvNWrapper_CPU(uint64_t* h_r)
+{
+    cgbn_mem_t<256>* d_r;
+
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMemcpy(d_r, h_r, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    ModInvNWrapper << <1, TPI >> > (d_r);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_r);
+}
+
+
+// ---------------------------------------------------------------------------------------
 // Wrapper for r = a - b mod P
-__global__ void ModSubWrapper(uint64_t* r, uint64_t* a, uint64_t* b) {
-    ModSub256(r, a, b);
+__global__ void ModSubWrapper(cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* a,
+    cgbn_mem_t<256>* b)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t A, B, R, P;
+
+    cgbn_load(env, A, a);
+    cgbn_load(env, B, b);
+    LoadP(env, P);
+
+    ModSub256(env, R, A, B, P);
+    cgbn_store(env, r, R);
 }
 
-void ModSubWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b) {
-    uint64_t* d_r, * d_a, * d_b;
+void ModSubWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b)
+{
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_a;
+    cgbn_mem_t<256>* d_b;
 
-    cudaMalloc(&d_r, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_a, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_b, 4 * sizeof(uint64_t));
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_a, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_b, sizeof(cgbn_mem_t<256>));
 
-    cudaMemcpy(d_a, h_a, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_b, h_b, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_a, h_a, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_b, h_b, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
 
-    ModSubWrapper << <1, 1 >> > (d_r, d_a, d_b);
+    ModSubWrapper << <1, TPI >> > (d_r, d_a, d_b);
     cudaDeviceSynchronize();
 
-    cudaMemcpy(h_r, d_r, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
 
     cudaFree(d_r);
     cudaFree(d_a);
     cudaFree(d_b);
 }
 
+// ---------------------------------------------------------------------------------------
 // Wrapper for r = r - b mod P (in-place)
-__global__ void ModSubInPlaceWrapper(uint64_t* r, uint64_t* b) {
-    ModSub256(r, b);
+__global__ void ModSubInPlaceWrapper(cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* b)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, B, P;
+
+    cgbn_load(env, R, r);
+    cgbn_load(env, B, b);
+    LoadP(env, P);
+
+    ModSub256(env, R, B, P);
+    cgbn_store(env, r, R);
 }
 
-void ModSubInPlaceWrapper_CPU(uint64_t* h_r, uint64_t* h_b) {
-    uint64_t* d_r, * d_b;
+void ModSubInPlaceWrapper_CPU(uint64_t* h_r, uint64_t* h_b)
+{
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_b;
 
-    cudaMalloc(&d_r, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_b, 4 * sizeof(uint64_t));
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_b, sizeof(cgbn_mem_t<256>));
 
-    cudaMemcpy(d_r, h_r, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_b, h_b, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_r, h_r, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_b, h_b, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
 
-    ModSubInPlaceWrapper << <1, 1 >> > (d_r, d_b);
+    ModSubInPlaceWrapper << <1, TPI >> > (d_r, d_b);
     cudaDeviceSynchronize();
 
-    cudaMemcpy(h_r, d_r, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
 
     cudaFree(d_r);
     cudaFree(d_b);
 }
 
-// Wrapper for r = -a mod P
-__global__ void ModNegWrapper(uint64_t* r, uint64_t* a) {
-    ModNeg256(r, a);
+// ---------------------------------------------------------------------------------------
+__global__ void ModNegWrapper(cgbn_mem_t<256>* r, cgbn_mem_t<256>* a)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t A, R, P;
+
+    cgbn_load(env, A, a);
+    LoadP(env, P);
+
+    ModNeg256(env, R, A, P);
+    cgbn_store(env, r, R);
 }
 
-void ModNegWrapper_CPU(uint64_t* h_r, uint64_t* h_a) {
-    uint64_t* d_r, * d_a;
+void ModNegWrapper_CPU(uint64_t* h_r, uint64_t* h_a)
+{
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_a;
 
-    cudaMalloc(&d_r, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_a, 4 * sizeof(uint64_t));
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_a, sizeof(cgbn_mem_t<256>));
 
-    cudaMemcpy(d_a, h_a, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_a, h_a, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
 
-    ModNegWrapper << <1, 1 >> > (d_r, d_a);
+    ModNegWrapper << <1, TPI >> > (d_r, d_a);
     cudaDeviceSynchronize();
 
-    cudaMemcpy(h_r, d_r, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
 
     cudaFree(d_r);
     cudaFree(d_a);
 }
 
-// Wrapper for r = -r mod P (in-place)
-__global__ void ModNegInPlaceWrapper(uint64_t* r) {
-    ModNeg256(r);
+// ---------------------------------------------------------------------------------------
+__global__ void ModNegInPlaceWrapper(cgbn_mem_t<256>* r)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, P;
+
+    cgbn_load(env, R, r);
+    LoadP(env, P);
+
+    ModNeg256(env, R, P);
+    cgbn_store(env, r, R);
 }
 
-void ModNegInPlaceWrapper_CPU(uint64_t* h_r) {
-    uint64_t* d_r;
+void ModNegInPlaceWrapper_CPU(uint64_t* h_r)
+{
+    cgbn_mem_t<256>* d_r;
 
-    cudaMalloc(&d_r, 4 * sizeof(uint64_t));
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMemcpy(d_r, h_r, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
 
-    cudaMemcpy(d_r, h_r, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
-
-    ModNegInPlaceWrapper << <1, 1 >> > (d_r);
+    ModNegInPlaceWrapper << <1, TPI >> > (d_r);
     cudaDeviceSynchronize();
 
-    cudaMemcpy(h_r, d_r, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
 
     cudaFree(d_r);
 }
 
-// Wrapper for rp = up^2 mod P
-__global__ void ModSqrWrapper(uint64_t* rp, uint64_t* up) {
-    _ModSqr(rp, up);
+
+// ---------------------------------------------------------------------------------------
+__global__ void ModSqrWrapper(cgbn_mem_t<256>* rp, cgbn_mem_t<256>* up)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t UP, RP, P;
+
+    cgbn_load(env, UP, up);
+    LoadP(env, P);
+
+    _ModSqr(env, RP, UP, P);
+    cgbn_store(env, rp, RP);
 }
 
-void ModSqrWrapper_CPU(uint64_t* h_rp, uint64_t* h_up) {
-    uint64_t* d_rp, * d_up;
+void ModSqrWrapper_CPU(uint64_t* h_rp, uint64_t* h_up)
+{
+    cgbn_mem_t<256>* d_rp;
+    cgbn_mem_t<256>* d_up;
 
-    cudaMalloc(&d_rp, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_up, 4 * sizeof(uint64_t));
+    cudaMalloc(&d_rp, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_up, sizeof(cgbn_mem_t<256>));
 
-    cudaMemcpy(d_up, h_up, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_up, h_up, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
 
-    ModSqrWrapper << <1, 1 >> > (d_rp, d_up);
+    ModSqrWrapper << <1, TPI >> > (d_rp, d_up);
     cudaDeviceSynchronize();
 
-    cudaMemcpy(h_rp, d_rp, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_rp, d_rp, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
 
     cudaFree(d_rp);
     cudaFree(d_up);
 }
 
-__global__ void PointDoubleWrapper(uint64_t* px, uint64_t* py) {
-    _PointDouble(px, py);
+// ---------------------------------------------------------------------------------------
+__global__ void PointDoubleWrapper(cgbn_mem_t<256>* px, cgbn_mem_t<256>* py)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t PX, PY, P;
+
+    cgbn_load(env, PX, px);
+    cgbn_load(env, PY, py);
+    LoadP(env, P);
+
+    _PointDouble(env, PX, PY, P);
+
+    cgbn_store(env, px, PX);
+    cgbn_store(env, py, PY);
 }
 
-void PointDoubleWrapper_CPU(uint64_t* h_px, uint64_t* h_py) {
-    uint64_t* d_px, * d_py;
+void PointDoubleWrapper_CPU(uint64_t* h_px, uint64_t* h_py)
+{
+    cgbn_mem_t<256>* d_px;
+    cgbn_mem_t<256>* d_py;
 
-    cudaMalloc(&d_px, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_py, 4 * sizeof(uint64_t));
+    cudaMalloc(&d_px, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_py, sizeof(cgbn_mem_t<256>));
 
-    cudaMemcpy(d_px, h_px, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_py, h_py, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_px, h_px, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_py, h_py, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
 
-    PointDoubleWrapper << <1, 1 >> > (d_px, d_py);
+    PointDoubleWrapper << <1, TPI >> > (d_px, d_py);
     cudaDeviceSynchronize();
 
-    cudaMemcpy(h_px, d_px, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
-    cudaMemcpy(h_py, d_py, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_px, d_px, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_py, d_py, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
 
     cudaFree(d_px);
     cudaFree(d_py);
 }
 
-__global__ void PointAddWrapper(uint64_t* px, uint64_t* py, uint64_t* qx, uint64_t* qy) {
-    _PointAdd(px, py, qx, qy);
+// ---------------------------------------------------------------------------------------
+__global__ void PointAddWrapper(cgbn_mem_t<256>* px, cgbn_mem_t<256>* py,
+    cgbn_mem_t<256>* qx, cgbn_mem_t<256>* qy)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t PX, PY, QX, QY, P;
+
+    cgbn_load(env, PX, px);
+    cgbn_load(env, PY, py);
+    cgbn_load(env, QX, qx);
+    cgbn_load(env, QY, qy);
+    LoadP(env, P);
+
+    _PointAdd(env, PX, PY, QX, QY, P);
+
+    cgbn_store(env, px, PX);
+    cgbn_store(env, py, PY);
 }
 
-void PointAddWrapper_CPU(uint64_t* h_px, uint64_t* h_py, uint64_t* h_qx, uint64_t* h_qy) {
-    uint64_t* d_px, * d_py, * d_qx, * d_qy;
+void PointAddWrapper_CPU(uint64_t* h_px, uint64_t* h_py,
+    uint64_t* h_qx, uint64_t* h_qy)
+{
+    cgbn_mem_t<256>* d_px;
+    cgbn_mem_t<256>* d_py;
+    cgbn_mem_t<256>* d_qx;
+    cgbn_mem_t<256>* d_qy;
 
-    cudaMalloc(&d_px, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_py, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_qx, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_qy, 4 * sizeof(uint64_t));
+    cudaMalloc(&d_px, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_py, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_qx, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_qy, sizeof(cgbn_mem_t<256>));
 
-    cudaMemcpy(d_px, h_px, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_py, h_py, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_qx, h_qx, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_qy, h_qy, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_px, h_px, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_py, h_py, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_qx, h_qx, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_qy, h_qy, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
 
-    PointAddWrapper << <1, 1 >> > (d_px, d_py, d_qx, d_qy);
+    PointAddWrapper << <1, TPI >> > (d_px, d_py, d_qx, d_qy);
     cudaDeviceSynchronize();
 
-    cudaMemcpy(h_px, d_px, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
-    cudaMemcpy(h_py, d_py, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_px, d_px, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_py, d_py, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
 
     cudaFree(d_px);
     cudaFree(d_py);
@@ -218,106 +405,678 @@ void PointAddWrapper_CPU(uint64_t* h_px, uint64_t* h_py, uint64_t* h_qx, uint64_
     cudaFree(d_qy);
 }
 
-__global__ void ComputePublicKeyWrapper(uint64_t* px, uint64_t* py, uint64_t* privkey) {
-    _ComputePublicKey(px, py, privkey);
+// ---------------------------------------------------------------------------------------
+__global__ void ComputePublicKeyWrapper(cgbn_mem_t<256>* px,
+    cgbn_mem_t<256>* py,
+    cgbn_mem_t<256>* privkey)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t PX, PY, PRIVKEY, P;
+
+    cgbn_load(env, PRIVKEY, privkey);
+    LoadP(env, P);
+
+    _ComputePublicKey(env, PX, PY, PRIVKEY, P);
+
+    cgbn_store(env, px, PX);
+    cgbn_store(env, py, PY);
 }
 
-void ComputePublicKeyWrapper_CPU(uint64_t* h_px, uint64_t* h_py, uint64_t* h_privkey) {
-    uint64_t* d_px, * d_py, * d_privkey;
+void ComputePublicKeyWrapper_CPU(uint64_t* h_px, uint64_t* h_py, uint64_t* h_privkey)
+{
+    cgbn_mem_t<256>* d_px;
+    cgbn_mem_t<256>* d_py;
+    cgbn_mem_t<256>* d_privkey;
 
-    cudaMalloc(&d_px, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_py, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_privkey, 4 * sizeof(uint64_t));
+    cudaMalloc(&d_px, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_py, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_privkey, sizeof(cgbn_mem_t<256>));
 
-    cudaMemcpy(d_privkey, h_privkey, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_privkey, h_privkey, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
 
-    ComputePublicKeyWrapper << <1, 1 >> > (d_px, d_py, d_privkey);
+    ComputePublicKeyWrapper << <1, TPI >> > (d_px, d_py, d_privkey);
     cudaDeviceSynchronize();
 
-    cudaMemcpy(h_px, d_px, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
-    cudaMemcpy(h_py, d_py, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_px, d_px, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_py, d_py, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
 
     cudaFree(d_px);
     cudaFree(d_py);
     cudaFree(d_privkey);
 }
 
-__global__ void ModSubNWrapper(uint64_t* r, uint64_t* a, uint64_t* b) {
-    ModSubN(r, a, b);
+// ---------------------------------------------------------------------------------------
+__global__ void SignWrapper(cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* s,
+    cgbn_mem_t<256>* message,
+    cgbn_mem_t<256>* privkey,
+    cgbn_mem_t<256>* k)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, S, MSG, PRIVKEY, K, P, N;
+
+    cgbn_load(env, MSG, message);
+    cgbn_load(env, PRIVKEY, privkey);
+    cgbn_load(env, K, k);
+    LoadP(env, P);
+    LoadN(env, N);
+
+    _Sign(env, R, S, MSG, PRIVKEY, K, P, N);
+
+    cgbn_store(env, r, R);
+    cgbn_store(env, s, S);
 }
 
-void ModSubNWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b) {
-    uint64_t* d_r, * d_a, * d_b;
-    cudaMalloc(&d_r, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_a, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_b, 4 * sizeof(uint64_t));
-    cudaMemcpy(d_a, h_a, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_b, h_b, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
-    ModSubNWrapper << <1, 1 >> > (d_r, d_a, d_b);
+void SignWrapper_CPU(uint64_t* h_r,
+    uint64_t* h_s,
+    uint64_t* h_message,
+    uint64_t* h_privkey,
+    uint64_t* h_k)
+{
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_s;
+    cgbn_mem_t<256>* d_message;
+    cgbn_mem_t<256>* d_privkey;
+    cgbn_mem_t<256>* d_k;
+
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_s, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_message, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_privkey, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_k, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_message, h_message, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_privkey, h_privkey, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_k, h_k, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignWrapper << <1, TPI >> > (d_r, d_s, d_message, d_privkey, d_k);
     cudaDeviceSynchronize();
-    cudaMemcpy(h_r, d_r, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
-    cudaFree(d_r); cudaFree(d_a); cudaFree(d_b);
+
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_s, d_s, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_r);
+    cudaFree(d_s);
+    cudaFree(d_message);
+    cudaFree(d_privkey);
+    cudaFree(d_k);
 }
 
-__global__ void ModSubNInPlaceWrapper(uint64_t* r, uint64_t* b) {
-    ModSubN(r, b);
+
+// ---------------------------------------------------------------------------------------
+// Wrapper for r = a - b mod N
+__global__ void ModSubNWrapper(cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* a,
+    cgbn_mem_t<256>* b)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t A, B, R, N;
+
+    cgbn_load(env, A, a);
+    cgbn_load(env, B, b);
+    LoadN(env, N);
+
+    ModSubN(env, R, A, B, N);
+    cgbn_store(env, r, R);
 }
 
-void ModSubNInPlaceWrapper_CPU(uint64_t* h_r, uint64_t* h_b) {
-    uint64_t* d_r, * d_b;
-    cudaMalloc(&d_r, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_b, 4 * sizeof(uint64_t));
-    cudaMemcpy(d_r, h_r, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_b, h_b, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
-    ModSubNInPlaceWrapper << <1, 1 >> > (d_r, d_b);
+void ModSubNWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b)
+{
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_a;
+    cgbn_mem_t<256>* d_b;
+
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_a, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_b, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_a, h_a, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_b, h_b, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    ModSubNWrapper << <1, TPI >> > (d_r, d_a, d_b);
     cudaDeviceSynchronize();
-    cudaMemcpy(h_r, d_r, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
-    cudaFree(d_r); cudaFree(d_b);
+
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_r);
+    cudaFree(d_a);
+    cudaFree(d_b);
 }
 
-__global__ void ModNegNWrapper(uint64_t* r, uint64_t* a) {
-    ModNegN(r, a);
+// ---------------------------------------------------------------------------------------
+// Wrapper for r = r - b mod N (in-place)
+__global__ void ModSubNInPlaceWrapper(cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* b)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, B, N;
+
+    cgbn_load(env, R, r);
+    cgbn_load(env, B, b);
+    LoadN(env, N);
+
+    ModSubN(env, R, B, N);
+    cgbn_store(env, r, R);
 }
 
-void ModNegNWrapper_CPU(uint64_t* h_r, uint64_t* h_a) {
-    uint64_t* d_r, * d_a;
-    cudaMalloc(&d_r, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_a, 4 * sizeof(uint64_t));
-    cudaMemcpy(d_a, h_a, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
-    ModNegNWrapper << <1, 1 >> > (d_r, d_a);
+void ModSubNInPlaceWrapper_CPU(uint64_t* h_r, uint64_t* h_b)
+{
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_b;
+
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_b, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_r, h_r, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_b, h_b, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    ModSubNInPlaceWrapper << <1, TPI >> > (d_r, d_b);
     cudaDeviceSynchronize();
-    cudaMemcpy(h_r, d_r, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
-    cudaFree(d_r); cudaFree(d_a);
+
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_r);
+    cudaFree(d_b);
 }
 
-__global__ void ModNegNInPlaceWrapper(uint64_t* r) {
-    ModNegN(r);
+// ---------------------------------------------------------------------------------------
+__global__ void ModNegNWrapper(cgbn_mem_t<256>* r, cgbn_mem_t<256>* a)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t A, R, N;
+
+    cgbn_load(env, A, a);
+    LoadN(env, N);
+
+    ModNegN(env, R, A, N);
+    cgbn_store(env, r, R);
 }
 
-void ModNegNInPlaceWrapper_CPU(uint64_t* h_r) {
-    uint64_t* d_r;
-    cudaMalloc(&d_r, 4 * sizeof(uint64_t));
-    cudaMemcpy(d_r, h_r, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
-    ModNegNInPlaceWrapper << <1, 1 >> > (d_r);
+void ModNegNWrapper_CPU(uint64_t* h_r, uint64_t* h_a)
+{
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_a;
+
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_a, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_a, h_a, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    ModNegNWrapper << <1, TPI >> > (d_r, d_a);
     cudaDeviceSynchronize();
-    cudaMemcpy(h_r, d_r, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
+
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_r);
+    cudaFree(d_a);
+}
+
+// ---------------------------------------------------------------------------------------
+__global__ void ModNegNInPlaceWrapper(cgbn_mem_t<256>* r)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, N;
+
+    cgbn_load(env, R, r);
+    LoadN(env, N);
+
+    ModNegN(env, R, N);
+    cgbn_store(env, r, R);
+}
+
+void ModNegNInPlaceWrapper_CPU(uint64_t* h_r)
+{
+    cgbn_mem_t<256>* d_r;
+
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMemcpy(d_r, h_r, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    ModNegNInPlaceWrapper << <1, TPI >> > (d_r);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
     cudaFree(d_r);
 }
 
-__global__ void ModMultNWrapper(uint64_t* r, uint64_t* a, uint64_t* b) {
-    _ModMultN(r, a, b);
+// ---------------------------------------------------------------------------------------
+__global__ void ModMultNWrapper(cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* a,
+    cgbn_mem_t<256>* b)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t A, B, R, N;
+
+    cgbn_load(env, A, a);
+    cgbn_load(env, B, b);
+    LoadN(env, N);
+
+    _ModMultN(env, R, A, B, N);
+    cgbn_store(env, r, R);
 }
 
-void ModMultNWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b) {
-    uint64_t* d_r, * d_a, * d_b;
-    cudaMalloc(&d_r, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_a, 4 * sizeof(uint64_t));
-    cudaMalloc(&d_b, 4 * sizeof(uint64_t));
-    cudaMemcpy(d_a, h_a, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_b, h_b, 4 * sizeof(uint64_t), cudaMemcpyHostToDevice);
-    ModMultNWrapper << <1, 1 >> > (d_r, d_a, d_b);
+// ---------------------------------------------------------------------------------------
+void ModMultNWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b)
+{
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_a;
+    cgbn_mem_t<256>* d_b;
+
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_a, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_b, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_a, h_a, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_b, h_b, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    ModMultNWrapper << <1, TPI >> > (d_r, d_a, d_b);
     cudaDeviceSynchronize();
-    cudaMemcpy(h_r, d_r, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
-    cudaFree(d_r); cudaFree(d_a); cudaFree(d_b);
+
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_r);
+    cudaFree(d_a);
+    cudaFree(d_b);
 }
 
+// ---------------------------------------------------------------------------------------
+__global__ void VerifyWrapper(uint32_t* result,
+    cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* s,
+    cgbn_mem_t<256>* message,
+    cgbn_mem_t<256>* pubkey_x,
+    cgbn_mem_t<256>* pubkey_y)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, S, MSG, PX, PY, P, N;
+
+    cgbn_load(env, R, r);
+    cgbn_load(env, S, s);
+    cgbn_load(env, MSG, message);
+    cgbn_load(env, PX, pubkey_x);
+    cgbn_load(env, PY, pubkey_y);
+    LoadP(env, P);
+    LoadN(env, N);
+
+    uint32_t res = _Verify(env, R, S, MSG, PX, PY, P, N);
+
+    if (threadIdx.x == 0)
+        *result = res;
+}
+
+void VerifyWrapper_CPU(uint32_t* h_result,
+    uint64_t* h_r,
+    uint64_t* h_s,
+    uint64_t* h_message,
+    uint64_t* h_pubkey_x,
+    uint64_t* h_pubkey_y)
+{
+    uint32_t* d_result;
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_s;
+    cgbn_mem_t<256>* d_message;
+    cgbn_mem_t<256>* d_pubkey_x;
+    cgbn_mem_t<256>* d_pubkey_y;
+
+    cudaMalloc(&d_result, sizeof(uint32_t));
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_s, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_message, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_pubkey_x, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_pubkey_y, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_r, h_r, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_s, h_s, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_message, h_message, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_pubkey_x, h_pubkey_x, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_pubkey_y, h_pubkey_y, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    VerifyWrapper << <1, TPI >> > (d_result, d_r, d_s, d_message, d_pubkey_x, d_pubkey_y);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_result, d_result, sizeof(uint32_t), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_result);
+    cudaFree(d_r);
+    cudaFree(d_s);
+    cudaFree(d_message);
+    cudaFree(d_pubkey_x);
+    cudaFree(d_pubkey_y);
+}
+
+// ---------------------------------------------------------------------------------------
+// Step 1: r_point = k * G
+// Input:  k (the random nonce)
+// Output: rx, ry (the point k*G on secp256k1)
+// ---------------------------------------------------------------------------------------
+__global__ void SignStep1Kernel(cgbn_mem_t<256>* rx,
+    cgbn_mem_t<256>* ry,
+    cgbn_mem_t<256>* k)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t RX, RY, K, P;
+
+    cgbn_load(env, K, k);
+    LoadP(env, P);
+
+    // Reuse _ComputePublicKey since r_point = k * G
+    // is the same operation as computing a public key
+    _ComputePublicKey(env, RX, RY, K, P);
+
+    cgbn_store(env, rx, RX);
+    cgbn_store(env, ry, RY);
+}
+
+void SignStep1Wrapper_CPU(uint64_t* h_rx, uint64_t* h_ry, uint64_t* h_k)
+{
+    cgbn_mem_t<256>* d_rx;
+    cgbn_mem_t<256>* d_ry;
+    cgbn_mem_t<256>* d_k;
+
+    cudaMalloc(&d_rx, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_ry, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_k, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_k, h_k, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignStep1Kernel << <1, TPI >> > (d_rx, d_ry, d_k);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_rx, d_rx, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_ry, d_ry, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_rx);
+    cudaFree(d_ry);
+    cudaFree(d_k);
+}
+
+// ---------------------------------------------------------------------------------------
+// Step 2: r = r_point.x mod n
+// Input:  rx (x coordinate of r_point)
+// Output: r
+// ---------------------------------------------------------------------------------------
+__global__ void SignStep2Kernel(cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* rx)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, RX, N;
+
+    cgbn_load(env, RX, rx);
+    LoadN(env, N);
+
+    cgbn_rem(env, R, RX, N);
+
+    cgbn_store(env, r, R);
+}
+
+void SignStep2Wrapper_CPU(uint64_t* h_r, uint64_t* h_rx)
+{
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_rx;
+
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_rx, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_rx, h_rx, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignStep2Kernel << <1, TPI >> > (d_r, d_rx);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_r);
+    cudaFree(d_rx);
+}
+
+// ---------------------------------------------------------------------------------------
+// Step 3: Check if r == 0
+// Input:  r
+// Output: 1 if r == 0 (must retry with new k), 0 if r != 0 (continue)
+// ---------------------------------------------------------------------------------------
+__global__ void SignStep3Kernel(uint32_t* result,
+    cgbn_mem_t<256>* r)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R;
+
+    cgbn_load(env, R, r);
+
+    uint32_t is_zero = (cgbn_compare_ui32(env, R, 0) == 0) ? 1 : 0;
+
+    if (threadIdx.x == 0)
+        *result = is_zero;
+}
+
+void SignStep3Wrapper_CPU(uint32_t* h_result, uint64_t* h_r)
+{
+    uint32_t* d_result;
+    cgbn_mem_t<256>* d_r;
+
+    cudaMalloc(&d_result, sizeof(uint32_t));
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_r, h_r, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignStep3Kernel << <1, TPI >> > (d_result, d_r);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_result, d_result, sizeof(uint32_t), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_result);
+    cudaFree(d_r);
+}
+
+// ---------------------------------------------------------------------------------------
+// Step 4: k_inv = inv(k) mod n
+// Input:  k (the random nonce)
+// Output: k_inv
+// ---------------------------------------------------------------------------------------
+__global__ void SignStep4Kernel(cgbn_mem_t<256>* k_inv,
+    cgbn_mem_t<256>* k)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t K, N;
+
+    cgbn_load(env, K, k);
+    LoadN(env, N);
+
+    _ModInvN(env, K, N);
+
+    cgbn_store(env, k_inv, K);
+}
+
+void SignStep4Wrapper_CPU(uint64_t* h_k_inv, uint64_t* h_k)
+{
+    cgbn_mem_t<256>* d_k_inv;
+    cgbn_mem_t<256>* d_k;
+
+    cudaMalloc(&d_k_inv, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_k, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_k, h_k, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignStep4Kernel << <1, TPI >> > (d_k_inv, d_k);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_k_inv, d_k_inv, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_k_inv);
+    cudaFree(d_k);
+}
+
+// ---------------------------------------------------------------------------------------
+// Step 5: tmp = r * privkey mod n
+// Input:  r, privkey
+// Output: tmp
+// ---------------------------------------------------------------------------------------
+__global__ void SignStep5Kernel(cgbn_mem_t<256>* tmp,
+    cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* privkey)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, PRIVKEY, TMP, N;
+
+    cgbn_load(env, R, r);
+    cgbn_load(env, PRIVKEY, privkey);
+    LoadN(env, N);
+
+    _ModMultN(env, TMP, R, PRIVKEY, N);
+
+    cgbn_store(env, tmp, TMP);
+}
+
+void SignStep5Wrapper_CPU(uint64_t* h_tmp,
+    uint64_t* h_r,
+    uint64_t* h_privkey)
+{
+    cgbn_mem_t<256>* d_tmp;
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_privkey;
+
+    cudaMalloc(&d_tmp, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_privkey, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_r, h_r, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_privkey, h_privkey, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignStep5Kernel << <1, TPI >> > (d_tmp, d_r, d_privkey);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_tmp, d_tmp, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_tmp);
+    cudaFree(d_r);
+    cudaFree(d_privkey);
+}
+
+// ---------------------------------------------------------------------------------------
+// Step 6: inner = (message + tmp) mod n
+// Input:  message, tmp
+// Output: inner
+// NOTE:   message + tmp can overflow 256 bits — use wide addition
+// ---------------------------------------------------------------------------------------
+__global__ void SignStep6Kernel(cgbn_mem_t<256>* inner,
+    cgbn_mem_t<256>* message,
+    cgbn_mem_t<256>* tmp)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t MESSAGE, TMP, INNER, N;
+
+    cgbn_load(env, MESSAGE, message);
+    cgbn_load(env, TMP, tmp);
+    LoadN(env, N);
+
+    // Use wide addition to handle overflow
+    // cgbn_add returns the carry (1 if overflow)
+    int32_t carry = cgbn_add(env, INNER, MESSAGE, TMP);
+
+    // If overflow, we need to add carry * 2^256 mod n
+    // 2^256 mod n = 2^256 - n (since 2^256 = 1*n + (2^256 - n))
+    if (carry) {
+        // 2^256 mod n as a cgbn_t
+        env256_t::cgbn_t correction;
+        // 2^256 mod n = n's complement = subtract n from 0 with borrow handled
+        // Actually: 2^256 mod n = 2^256 - n
+        // We compute: INNER = INNER + (2^256 mod n)
+        // 2^256 mod n = 0x14551231950b75fc4402da1732fc9bebf
+        cgbn_set_ui32(env, correction, 0);
+        cgbn_insert_bits_ui32(env, correction, correction, 0, 32, 0x2FC9BEBFu);
+        cgbn_insert_bits_ui32(env, correction, correction, 32, 32, 0x402DA173u);
+        cgbn_insert_bits_ui32(env, correction, correction, 64, 32, 0x50B75FC4u);
+        cgbn_insert_bits_ui32(env, correction, correction, 96, 32, 0x45512319u);
+        cgbn_insert_bits_ui32(env, correction, correction, 128, 32, 0x00000001u);
+        cgbn_add(env, INNER, INNER, correction);
+    }
+
+    // Final reduction mod n
+    cgbn_rem(env, INNER, INNER, N);
+
+    cgbn_store(env, inner, INNER);
+}
+
+void SignStep6Wrapper_CPU(uint64_t* h_inner,
+    uint64_t* h_message,
+    uint64_t* h_tmp)
+{
+    cgbn_mem_t<256>* d_inner;
+    cgbn_mem_t<256>* d_message;
+    cgbn_mem_t<256>* d_tmp;
+
+    cudaMalloc(&d_inner, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_message, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_tmp, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_message, h_message, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_tmp, h_tmp, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignStep6Kernel << <1, TPI >> > (d_inner, d_message, d_tmp);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_inner, d_inner, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_inner);
+    cudaFree(d_message);
+    cudaFree(d_tmp);
+}
+
+// ---------------------------------------------------------------------------------------
+// Step 7: s = k_inv * inner mod n
+// Input:  k_inv, inner
+// Output: s
+// ---------------------------------------------------------------------------------------
+__global__ void SignStep7Kernel(cgbn_mem_t<256>* s,
+    cgbn_mem_t<256>* k_inv,
+    cgbn_mem_t<256>* inner)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t K_INV, INNER, S, N;
+
+    cgbn_load(env, K_INV, k_inv);
+    cgbn_load(env, INNER, inner);
+    LoadN(env, N);
+
+    _ModMultN(env, S, K_INV, INNER, N);
+
+    cgbn_store(env, s, S);
+}
+
+void SignStep7Wrapper_CPU(uint64_t* h_s,
+    uint64_t* h_k_inv,
+    uint64_t* h_inner)
+{
+    cgbn_mem_t<256>* d_s;
+    cgbn_mem_t<256>* d_k_inv;
+    cgbn_mem_t<256>* d_inner;
+
+    cudaMalloc(&d_s, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_k_inv, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_inner, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_k_inv, h_k_inv, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_inner, h_inner, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignStep7Kernel << <1, TPI >> > (d_s, d_k_inv, d_inner);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_s, d_s, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_s);
+    cudaFree(d_k_inv);
+    cudaFree(d_inner);
+}

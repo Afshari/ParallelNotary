@@ -3,7 +3,6 @@
 #include "device_launch_parameters.h"
 
 #include <stdio.h>
-#include "gpu\GPUMath.h"
 
 cudaError_t addWithCuda(int *c, const int *a, const int *b, unsigned int size);
 
@@ -38,21 +37,21 @@ int main()
     //    return 1;
     //}
 
-    uint64_t h_a[4] = {
-        0xBFD25E8CD0364140ULL,
-        0xBAAEDCE6AF48A03BULL,
-        0xFFFFFFFFFFFFFFFEULL,
-        0xFFFFFFFFFFFFFFFFULL
-    };
-    uint64_t h_b[4] = {
-        0xBFD25E8CD0364140ULL,
-        0xBAAEDCE6AF48A03BULL,
-        0xFFFFFFFFFFFFFFFEULL,
-        0xFFFFFFFFFFFFFFFFULL
-    };
-    uint64_t h_r[4] = { 0, 0, 0, 0 };
+    //uint64_t h_a[4] = {
+    //    0xBFD25E8CD0364140ULL,
+    //    0xBAAEDCE6AF48A03BULL,
+    //    0xFFFFFFFFFFFFFFFEULL,
+    //    0xFFFFFFFFFFFFFFFFULL
+    //};
+    //uint64_t h_b[4] = {
+    //    0xBFD25E8CD0364140ULL,
+    //    0xBAAEDCE6AF48A03BULL,
+    //    0xFFFFFFFFFFFFFFFEULL,
+    //    0xFFFFFFFFFFFFFFFFULL
+    //};
+    //uint64_t h_r[4] = { 0, 0, 0, 0 };
 
-    ModMultNWrapper_CPU(h_r, h_a, h_b);
+    //ModMultNWrapper_CPU(h_r, h_a, h_b);
 
     return 0;
 }
