@@ -99,6 +99,7 @@
     <ClInclude Include="inc\cpu\CGBNCheck.h" />
     <ClInclude Include="inc\cpu\GPUGroup.h" />
     <ClInclude Include="inc\cpu\GPUMath.h" />
+    <ClInclude Include="inc\gpu\GPUHash.h" />
     <ClInclude Include="inc\gpu\GPUMath.cuh" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

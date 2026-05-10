@@ -42,5 +42,8 @@
     <ClInclude Include="inc\cpu\GPUMath.h">
       <Filter>inc\cpu</Filter>
     </ClInclude>
+    <ClInclude Include="inc\gpu\GPUHash.h">
+      <Filter>inc\gpu</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

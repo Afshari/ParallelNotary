@@ -1080,3 +1080,76 @@ void SignStep7Wrapper_CPU(uint64_t* h_s,
     cudaFree(d_k_inv);
     cudaFree(d_inner);
 }
+
+// --------------------------------------------------------------------------------
+// SHA256HashWrapper - hash any input size (must be multiple of 64 bytes for now)
+// input: d_input, input_size (bytes), output: d_hash (4 x uint64_t, little-endian)
+// --------------------------------------------------------------------------------
+__global__ void SHA256HashWrapper(uint8_t* d_input, uint64_t input_size, uint64_t* d_hash)
+{
+    uint32_t s[8];
+    uint32_t w[16];
+
+    SHA256Initialize(s);
+
+    // --- Process all complete 64-byte blocks ---
+    uint64_t full_blocks = input_size / 64;
+    for (uint64_t block = 0; block < full_blocks; block++) {
+        for (int i = 0; i < 16; i++) {
+            w[i] = ((uint32_t)d_input[block * 64 + i * 4] << 24) |
+                ((uint32_t)d_input[block * 64 + i * 4 + 1] << 16) |
+                ((uint32_t)d_input[block * 64 + i * 4 + 2] << 8) |
+                ((uint32_t)d_input[block * 64 + i * 4 + 3]);
+        }
+        SHA256Transform(s, w);
+    }
+
+    // --- Padding block ---
+    // length in bits as big-endian uint64_t
+    uint64_t bit_length = input_size * 8;
+
+    w[0] = 0x80000000;
+    w[1] = 0x00000000;
+    w[2] = 0x00000000;
+    w[3] = 0x00000000;
+    w[4] = 0x00000000;
+    w[5] = 0x00000000;
+    w[6] = 0x00000000;
+    w[7] = 0x00000000;
+    w[8] = 0x00000000;
+    w[9] = 0x00000000;
+    w[10] = 0x00000000;
+    w[11] = 0x00000000;
+    w[12] = 0x00000000;
+    w[13] = 0x00000000;
+    w[14] = (uint32_t)(bit_length >> 32);
+    w[15] = (uint32_t)(bit_length & 0xFFFFFFFF);
+
+    SHA256Transform(s, w);
+
+    // --- Output as 4 x uint64_t little-endian limbs ---
+    d_hash[0] = ((uint64_t)s[0] << 32) | s[1];
+    d_hash[1] = ((uint64_t)s[2] << 32) | s[3];
+    d_hash[2] = ((uint64_t)s[4] << 32) | s[5];
+    d_hash[3] = ((uint64_t)s[6] << 32) | s[7];
+}
+
+// --------------------------------------------------------------------------------
+void SHA256HashWrapper_CPU(uint8_t* h_input, uint64_t input_size, uint64_t* h_hash)
+{
+    uint8_t* d_input;
+    uint64_t* d_hash;
+
+    cudaMalloc(&d_input, input_size * sizeof(uint8_t));
+    cudaMalloc(&d_hash, 4 * sizeof(uint64_t));
+
+    cudaMemcpy(d_input, h_input, input_size * sizeof(uint8_t), cudaMemcpyHostToDevice);
+
+    SHA256HashWrapper << <1, 1 >> > (d_input, input_size, d_hash);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_hash, d_hash, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_input);
+    cudaFree(d_hash);
+}

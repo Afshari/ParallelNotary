@@ -8,6 +8,7 @@
 #include "cpu/GPUGroup.h"
 #include <gmp.h>
 #include <cgbn/cgbn.h>
+#include "GPUHash.h"
 
 
 //#define NBBLOCK 5

@@ -33,3 +33,4 @@ void SignStep4Wrapper_CPU(uint64_t* h_k_inv, uint64_t* h_k);
 void SignStep5Wrapper_CPU(uint64_t* h_tmp, uint64_t* h_r, uint64_t* h_privkey);
 void SignStep6Wrapper_CPU(uint64_t* h_inner, uint64_t* h_message, uint64_t* h_tmp);
 void SignStep7Wrapper_CPU(uint64_t* h_s, uint64_t* h_k_inv, uint64_t* h_inner);
+void SHA256HashWrapper_CPU(uint8_t* h_input, uint64_t input_size, uint64_t* h_hash);
