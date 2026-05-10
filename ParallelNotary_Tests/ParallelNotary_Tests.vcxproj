@@ -57,7 +57,8 @@
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
       <WarningLevel>Level3</WarningLevel>
-      <AdditionalIncludeDirectories>$(SolutionDir)ParallelNotary_GPU\inc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)ParallelNotary\inc;$(SolutionDir)ParallelNotary_CPU\inc;$(SolutionDir)ParallelNotary_GPU\inc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -90,6 +91,8 @@
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <WarningLevel>Level3</WarningLevel>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <AdditionalIncludeDirectories>$(SolutionDir)ParallelNotary\inc;$(SolutionDir)ParallelNotary_CPU\inc;$(SolutionDir)ParallelNotary_GPU\inc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -120,6 +123,9 @@
   <ItemGroup>
     <ProjectReference Include="..\ParallelNotary\ParallelNotary.vcxproj">
       <Project>{99805a7c-dfc4-511c-7607-b88366bce707}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\ParallelNotary_CPU\ParallelNotary_CPU.vcxproj">
+      <Project>{fc62e470-93f0-4de2-ac3c-0435d6b2774e}</Project>
     </ProjectReference>
     <ProjectReference Include="..\ParallelNotary_GPU\ParallelNotary_GPU.vcxproj">
       <Project>{26c7a2fe-5130-867c-2aff-3130133bc932}</Project>

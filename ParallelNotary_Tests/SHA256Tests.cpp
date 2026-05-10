@@ -1,5 +1,16 @@
 #include "pch.h"
 #include "cpu\GPUMath.h"
+#include "FileIO.h"
+#include <filesystem>
+
+static std::string GetTestDataPath(const std::string& relative_path)
+{
+    std::string root = std::filesystem::current_path()
+        .parent_path()
+        .parent_path()
+        .string();
+    return root + "/ParallelNotary_Tests/test_data/" + relative_path;
+}
 
 TEST(SHA256Tests, AllZeros_64bytes)
 {
@@ -94,4 +105,21 @@ TEST(SHA256Tests, AllFF_1024bytes)
     EXPECT_EQ(h_hash[1], 0x3983FE405CDDCDC2ULL);
     EXPECT_EQ(h_hash[2], 0xF2576B655FDB3E80ULL);
     EXPECT_EQ(h_hash[3], 0xD94A6F7C32E58BC2ULL);
+}
+
+TEST(SHA256Tests, ReadFromFile_1024bytes)
+{
+    std::vector<uint8_t> data = FileIO::ReadFile(GetTestDataPath("hash/test_invoice.bin"));
+
+    ASSERT_EQ(data.size(), 1024);
+
+    uint64_t h_hash[4] = { 0, 0, 0, 0 };
+    SHA256HashWrapper_CPU(data.data(), 1024, h_hash);
+
+    // Python: hashlib.sha256(open('test_invoice.bin','rb').read()).hexdigest()
+    // = 785b0751fc2c53dc14a4ce3d800e69ef9ce1009eb327ccf458afe09c242c26c9
+    EXPECT_EQ(h_hash[0], 0x785B0751FC2C53DCULL);
+    EXPECT_EQ(h_hash[1], 0x14A4CE3D800E69EFULL);
+    EXPECT_EQ(h_hash[2], 0x9CE1009EB327CCF4ULL);
+    EXPECT_EQ(h_hash[3], 0x58AFE09C242C26C9ULL);
 }

@@ -9,6 +9,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ParallelNotary_Tests", "Par
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ParallelNotary_GPU", "ParallelNotary_GPU\ParallelNotary_GPU.vcxproj", "{26C7A2FE-5130-867C-2AFF-3130133BC932}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ParallelNotary_CPU", "ParallelNotary_CPU\ParallelNotary_CPU.vcxproj", "{FC62E470-93F0-4DE2-AC3C-0435D6B2774E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -27,6 +29,10 @@ Global
 		{26C7A2FE-5130-867C-2AFF-3130133BC932}.Debug|x64.Build.0 = Debug|x64
 		{26C7A2FE-5130-867C-2AFF-3130133BC932}.Release|x64.ActiveCfg = Release|x64
 		{26C7A2FE-5130-867C-2AFF-3130133BC932}.Release|x64.Build.0 = Release|x64
+		{FC62E470-93F0-4DE2-AC3C-0435D6B2774E}.Debug|x64.ActiveCfg = Debug|x64
+		{FC62E470-93F0-4DE2-AC3C-0435D6B2774E}.Debug|x64.Build.0 = Debug|x64
+		{FC62E470-93F0-4DE2-AC3C-0435D6B2774E}.Release|x64.ActiveCfg = Release|x64
+		{FC62E470-93F0-4DE2-AC3C-0435D6B2774E}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
