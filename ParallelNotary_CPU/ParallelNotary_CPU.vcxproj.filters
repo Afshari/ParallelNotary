@@ -13,13 +13,17 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="inc\FileIO.h">
-      <Filter>inc</Filter>
-    </ClInclude>
-  </ItemGroup>
-  <ItemGroup>
     <ClCompile Include="src\FileIO.cpp">
       <Filter>src</Filter>
     </ClCompile>
+    <ClCompile Include="src\Notary.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="inc\FileIO.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\Notary.h">
+      <Filter>inc</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

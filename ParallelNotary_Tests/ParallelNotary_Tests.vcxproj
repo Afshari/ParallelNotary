@@ -115,6 +115,7 @@
     <ClCompile Include="ModSqrTests.cpp" />
     <ClCompile Include="ModSubNTests.cpp" />
     <ClCompile Include="ModSubTests.cpp" />
+    <ClCompile Include="NotaryTests.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
     </ClCompile>
