@@ -7,8 +7,8 @@ class FileIO
 {
 public:
     // Read raw bytes from a file
-    // Returns empty vector if file not found or error
-    static std::vector<uint8_t> ReadFile(const std::string& filepath);
+    // Returns empty vector if file not found or exceeds max_file_size
+    static std::vector<uint8_t> ReadFile(const std::string& filepath, uint64_t max_file_size);
 
     // Write raw bytes to a file
     // Returns true on success, false on error
@@ -19,6 +19,4 @@ public:
 
     // Get file size in bytes
     static uint64_t FileSize(const std::string& filepath);
-
-    static constexpr uint64_t MAX_FILE_SIZE = 1024;
 };

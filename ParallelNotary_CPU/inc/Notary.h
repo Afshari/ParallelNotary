@@ -2,10 +2,16 @@
 #include <string>
 #include <cstdint>
 #include "FileTask.h"
+#include "Config.h"
 
 class Notary
 {
 public:
+
+    // Config
+    static void SetConfig(const Config& config);
+    static const Config& GetConfig();
+
     // Read file, hash on GPU, sign on GPU
     // Returns false if file not found or too large
     static bool SignFile(const std::string& filepath,
@@ -32,5 +38,6 @@ public:
         std::vector<FileTask>& tasks,
         uint64_t* h_pubkey_x,
         uint64_t* h_pubkey_y);
-
+private:
+    static Config s_config;
 };

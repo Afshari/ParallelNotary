@@ -1057,7 +1057,8 @@ void SignBatchWrapper_CPU(
     uint64_t* h_messages,
     uint64_t* h_privkey,
     uint64_t* h_k,
-    uint32_t  num_files)
+    uint32_t  num_files,
+    uint32_t  threads_per_block)
 {
     cgbn_mem_t<256>* d_r;
     cgbn_mem_t<256>* d_s;
@@ -1077,7 +1078,6 @@ void SignBatchWrapper_CPU(
     cudaMemcpy(d_k, h_k, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
 
     // Launch: num_files instances, TPI threads each
-    int threads_per_block = 32; // must be multiple of TPI
     int total_threads = num_files * TPI;
     int blocks = (total_threads + threads_per_block - 1) / threads_per_block;
 
@@ -1202,7 +1202,8 @@ void VerifyBatchWrapper_CPU(
     uint64_t* h_messages,
     uint64_t* h_pubkey_x,
     uint64_t* h_pubkey_y,
-    uint32_t  num_files)
+    uint32_t  num_files,
+    uint32_t  threads_per_block)
 {
     uint32_t* d_results;
     cgbn_mem_t<256>* d_r;
@@ -1224,7 +1225,6 @@ void VerifyBatchWrapper_CPU(
     cudaMemcpy(d_pubkey_x, h_pubkey_x, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
     cudaMemcpy(d_pubkey_y, h_pubkey_y, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
 
-    int threads_per_block = 32;
     int total_threads = num_files * TPI;
     int blocks = (total_threads + threads_per_block - 1) / threads_per_block;
 
@@ -1414,7 +1414,8 @@ __global__ void SHA256BatchWrapper(
 void SHA256BatchWrapper_CPU(
     std::vector<std::vector<uint8_t>>& h_inputs,
     uint64_t* h_hashes,
-    uint32_t num_files)
+    uint32_t num_files,
+    uint32_t  threads_per_block)
 {
     // --- Build flat buffer, offsets, sizes ---
     std::vector<uint64_t> h_offsets(num_files);
@@ -1447,7 +1448,6 @@ void SHA256BatchWrapper_CPU(
     cudaMemcpy(d_sizes, h_sizes.data(), num_files * sizeof(uint64_t), cudaMemcpyHostToDevice);
 
     // --- Launch kernel ---
-    int threads_per_block = 32;
     int blocks = (num_files + threads_per_block - 1) / threads_per_block;
     SHA256BatchWrapper << <blocks, threads_per_block >> > (
         d_input_flat, d_offsets, d_sizes, d_hashes, num_files);

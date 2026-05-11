@@ -5,15 +5,16 @@
 
 namespace fs = std::filesystem;
 
-std::vector<uint8_t> FileIO::ReadFile(const std::string& filepath)
+std::vector<uint8_t> FileIO::ReadFile(const std::string& filepath,
+    uint64_t max_file_size)
 {
     if (!fs::exists(filepath))
         return {};
 
-    uint64_t size = fs::file_size(filepath);
-
-    if (size > MAX_FILE_SIZE)
+    if (FileSize(filepath) > max_file_size)
         return {};
+
+    uint64_t size = fs::file_size(filepath);
 
     std::vector<uint8_t> buffer(size);
 

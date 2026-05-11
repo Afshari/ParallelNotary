@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "cpu\GPUMath.h"
 #include "FileIO.h"
+#include "Notary.h"
 #include <filesystem>
 #include "TestHelpers.h"
 
@@ -101,7 +102,8 @@ TEST(SHA256Tests, AllFF_1024bytes)
 
 TEST(SHA256Tests, ReadFromFile_1024bytes)
 {
-    std::vector<uint8_t> data = FileIO::ReadFile(GetTestDataPath("hash/test_invoice.bin"));
+    std::vector<uint8_t> data = FileIO::ReadFile(GetTestDataPath("hash/test_invoice.bin"),
+                                                    Notary::GetConfig().max_file_size);
 
     ASSERT_EQ(data.size(), 1024);
 
@@ -118,7 +120,8 @@ TEST(SHA256Tests, ReadFromFile_1024bytes)
 
 TEST(FileIOTests, ReadFile_TextFile)
 {
-    std::vector<uint8_t> data = FileIO::ReadFile(GetTestDataPath("hash/test_receipt.txt"));
+    std::vector<uint8_t> data = FileIO::ReadFile(GetTestDataPath("hash/test_receipt.txt"),
+                                                    Notary::GetConfig().max_file_size);
 
     // Verify file was read correctly
     EXPECT_EQ(data.size(), 62);
@@ -127,7 +130,8 @@ TEST(FileIOTests, ReadFile_TextFile)
 
 TEST(SHA256Tests, ReadFromFile_TextFile_62bytes)
 {
-    std::vector<uint8_t> data = FileIO::ReadFile(GetTestDataPath("hash/test_receipt.txt"));
+    std::vector<uint8_t> data = FileIO::ReadFile(GetTestDataPath("hash/test_receipt.txt"),
+                                                    Notary::GetConfig().max_file_size);
     ASSERT_EQ(data.size(), 62);
 
     uint64_t h_hash[4] = { 0, 0, 0, 0 };
@@ -194,17 +198,17 @@ TEST(SHA256Tests, BatchHash_MatchesSingleHash)
 {
     // Use our 5 invoice files
     std::vector<std::vector<uint8_t>> inputs;
-    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_001.txt")));
-    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_002.txt")));
-    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_003.txt")));
-    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_004.txt")));
-    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_005.txt")));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_001.txt"), Notary::GetConfig().max_file_size));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_002.txt"), Notary::GetConfig().max_file_size));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_003.txt"), Notary::GetConfig().max_file_size));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_004.txt"), Notary::GetConfig().max_file_size));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_005.txt"), Notary::GetConfig().max_file_size));
 
     uint32_t num_files = 5;
     uint64_t h_hashes[5 * 4] = { 0 };
 
     // Batch hash all 5 files
-    SHA256BatchWrapper_CPU(inputs, h_hashes, num_files);
+    SHA256BatchWrapper_CPU(inputs, h_hashes, num_files, Notary::GetConfig().threads_per_block);
 
     // Compare each result against single-file hash
     for (uint32_t i = 0; i < num_files; i++)
@@ -222,16 +226,16 @@ TEST(SHA256Tests, BatchHash_MatchesSingleHash)
 TEST(SHA256Tests, BatchHash_KnownValues)
 {
     std::vector<std::vector<uint8_t>> inputs;
-    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_001.txt")));
-    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_002.txt")));
-    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_003.txt")));
-    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_004.txt")));
-    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_005.txt")));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_001.txt"), Notary::GetConfig().max_file_size));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_002.txt"), Notary::GetConfig().max_file_size));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_003.txt"), Notary::GetConfig().max_file_size));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_004.txt"), Notary::GetConfig().max_file_size));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_005.txt"), Notary::GetConfig().max_file_size));
 
     uint32_t num_files = 5;
     uint64_t h_hashes[5 * 4] = { 0 };
 
-    SHA256BatchWrapper_CPU(inputs, h_hashes, num_files);
+    SHA256BatchWrapper_CPU(inputs, h_hashes, num_files, Notary::GetConfig().threads_per_block);
 
     // invoice_001.txt: fcb065ff8776efa7c68433000b54ce7bfb19972797d876f6fa0613d5667ad429
     EXPECT_EQ(h_hashes[0], 0xFCB065FF8776EFA7ULL);
