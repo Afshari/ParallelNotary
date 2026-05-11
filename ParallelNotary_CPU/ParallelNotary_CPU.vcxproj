@@ -29,6 +29,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="inc\FileIO.h" />
+    <ClInclude Include="inc\FileTask.h" />
     <ClInclude Include="inc\Notary.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

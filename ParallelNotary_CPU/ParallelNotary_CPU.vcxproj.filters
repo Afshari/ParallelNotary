@@ -16,13 +16,18 @@
     <ClCompile Include="src\FileIO.cpp">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="src\Notary.cpp" />
+    <ClCompile Include="src\Notary.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="inc\FileIO.h">
       <Filter>inc</Filter>
     </ClInclude>
     <ClInclude Include="inc\Notary.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\FileTask.h">
       <Filter>inc</Filter>
     </ClInclude>
   </ItemGroup>

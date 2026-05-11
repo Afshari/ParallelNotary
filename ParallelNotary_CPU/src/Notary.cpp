@@ -44,3 +44,69 @@ bool Notary::VerifyFile(const std::string& filepath,
 
     return h_result == 1;
 }
+
+std::vector<FileTask> Notary::SignBatch(
+    const std::vector<std::string>& filepaths,
+    uint64_t* h_privkey,
+    uint64_t* h_k)
+{
+    std::vector<FileTask> tasks;
+
+    for (const auto& filepath : filepaths)
+    {
+        FileTask task;
+        task.filepath = filepath;
+
+        // Step 1: Read file
+        task.data = FileIO::ReadFile(filepath);
+        if (task.data.empty())
+        {
+            task.status = FileTaskStatus::FileReadError;
+            tasks.push_back(task);
+            continue;
+        }
+
+        // Step 2: Hash on GPU
+        SHA256HashWrapper_CPU(task.data.data(), task.data.size(), task.hash);
+
+        // Step 3: Sign on GPU
+        SignWrapper_CPU(task.r, task.s, task.hash, h_privkey, h_k);
+
+        task.status = FileTaskStatus::Success;
+        tasks.push_back(task);
+    }
+
+    return tasks;
+}
+
+std::vector<FileTask> Notary::VerifyBatch(
+    std::vector<FileTask>& tasks,
+    uint64_t* h_pubkey_x,
+    uint64_t* h_pubkey_y)
+{
+    for (auto& task : tasks)
+    {
+        if (task.status != FileTaskStatus::Success)
+            continue;
+
+        // Re-read file
+        task.data = FileIO::ReadFile(task.filepath);
+        if (task.data.empty())
+        {
+            task.status = FileTaskStatus::FileReadError;
+            continue;
+        }
+
+        // Re-hash on GPU
+        SHA256HashWrapper_CPU(task.data.data(), task.data.size(), task.hash);
+
+        // Verify on GPU
+        VerifyWrapper_CPU(&task.verify_result, task.r, task.s,
+            task.hash, h_pubkey_x, h_pubkey_y);
+
+        if (task.verify_result != 1)
+            task.status = FileTaskStatus::VerifyError;
+    }
+
+    return tasks;
+}

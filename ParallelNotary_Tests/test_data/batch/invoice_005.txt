@@ -1,0 +1,3 @@
+Invoice #005
+Amount: $500.00
+Date: 2026-05-11
