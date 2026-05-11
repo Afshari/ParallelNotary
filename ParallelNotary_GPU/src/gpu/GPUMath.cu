@@ -1016,6 +1016,85 @@ void SignWrapper_CPU(uint64_t* h_r,
 }
 
 
+// --------------------------------------------------------------------------------
+// SignBatchWrapper - sign multiple messages in parallel
+// Each group of TPI threads handles one file
+// num_files: total number of files
+// --------------------------------------------------------------------------------
+__global__ void SignBatchWrapper(
+    cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* s,
+    cgbn_mem_t<256>* messages,
+    cgbn_mem_t<256>* privkey,
+    cgbn_mem_t<256>* k,
+    uint32_t num_files)
+{
+    // Each instance handles one file
+    uint32_t instance = (blockIdx.x * blockDim.x + threadIdx.x) / TPI;
+    if (instance >= num_files)
+        return;
+
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, S, MSG, PRIVKEY, K, P, N;
+
+    cgbn_load(env, MSG, &messages[instance]);
+    cgbn_load(env, PRIVKEY, privkey);
+    cgbn_load(env, K, k);
+    LoadP(env, P);
+    LoadN(env, N);
+
+    _Sign(env, R, S, MSG, PRIVKEY, K, P, N);
+
+    cgbn_store(env, &r[instance], R);
+    cgbn_store(env, &s[instance], S);
+}
+
+// --------------------------------------------------------------------------------
+void SignBatchWrapper_CPU(
+    uint64_t* h_r,
+    uint64_t* h_s,
+    uint64_t* h_messages,
+    uint64_t* h_privkey,
+    uint64_t* h_k,
+    uint32_t  num_files)
+{
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_s;
+    cgbn_mem_t<256>* d_messages;
+    cgbn_mem_t<256>* d_privkey;
+    cgbn_mem_t<256>* d_k;
+
+    cudaMalloc(&d_r, num_files * sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_s, num_files * sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_messages, num_files * sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_privkey, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_k, sizeof(cgbn_mem_t<256>));
+
+    // Copy messages
+    cudaMemcpy(d_messages, h_messages, num_files * sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_privkey, h_privkey, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_k, h_k, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    // Launch: num_files instances, TPI threads each
+    int threads_per_block = 32; // must be multiple of TPI
+    int total_threads = num_files * TPI;
+    int blocks = (total_threads + threads_per_block - 1) / threads_per_block;
+
+    SignBatchWrapper << <blocks, threads_per_block >> > (
+        d_r, d_s, d_messages, d_privkey, d_k, num_files);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_r, d_r, num_files * sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_s, d_s, num_files * sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_r);
+    cudaFree(d_s);
+    cudaFree(d_messages);
+    cudaFree(d_privkey);
+    cudaFree(d_k);
+}
+
 // ---------------------------------------------------------------------------------------
 __global__ void VerifyWrapper(uint32_t* result,
     cgbn_mem_t<256>* r,
@@ -1082,6 +1161,86 @@ void VerifyWrapper_CPU(uint32_t* h_result,
     cudaFree(d_pubkey_y);
 }
 
+
+// --------------------------------------------------------------------------------
+__global__ void VerifyBatchWrapper(
+    uint32_t* results,
+    cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* s,
+    cgbn_mem_t<256>* messages,
+    cgbn_mem_t<256>* pubkey_x,
+    cgbn_mem_t<256>* pubkey_y,
+    uint32_t num_files)
+{
+    uint32_t instance = (blockIdx.x * blockDim.x + threadIdx.x) / TPI;
+    if (instance >= num_files)
+        return;
+
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, S, MSG, PX, PY, P, N;
+
+    cgbn_load(env, R, &r[instance]);
+    cgbn_load(env, S, &s[instance]);
+    cgbn_load(env, MSG, &messages[instance]);
+    cgbn_load(env, PX, pubkey_x);
+    cgbn_load(env, PY, pubkey_y);
+    LoadP(env, P);
+    LoadN(env, N);
+
+    uint32_t res = _Verify(env, R, S, MSG, PX, PY, P, N);
+
+    if (threadIdx.x % TPI == 0)
+        results[instance] = res;
+}
+
+// --------------------------------------------------------------------------------
+void VerifyBatchWrapper_CPU(
+    uint32_t* h_results,
+    uint64_t* h_r,
+    uint64_t* h_s,
+    uint64_t* h_messages,
+    uint64_t* h_pubkey_x,
+    uint64_t* h_pubkey_y,
+    uint32_t  num_files)
+{
+    uint32_t* d_results;
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_s;
+    cgbn_mem_t<256>* d_messages;
+    cgbn_mem_t<256>* d_pubkey_x;
+    cgbn_mem_t<256>* d_pubkey_y;
+
+    cudaMalloc(&d_results, num_files * sizeof(uint32_t));
+    cudaMalloc(&d_r, num_files * sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_s, num_files * sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_messages, num_files * sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_pubkey_x, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_pubkey_y, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_r, h_r, num_files * sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_s, h_s, num_files * sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_messages, h_messages, num_files * sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_pubkey_x, h_pubkey_x, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_pubkey_y, h_pubkey_y, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    int threads_per_block = 32;
+    int total_threads = num_files * TPI;
+    int blocks = (total_threads + threads_per_block - 1) / threads_per_block;
+
+    VerifyBatchWrapper << <blocks, threads_per_block >> > (
+        d_results, d_r, d_s, d_messages, d_pubkey_x, d_pubkey_y, num_files);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_results, d_results, num_files * sizeof(uint32_t), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_results);
+    cudaFree(d_r);
+    cudaFree(d_s);
+    cudaFree(d_messages);
+    cudaFree(d_pubkey_x);
+    cudaFree(d_pubkey_y);
+}
 
 // --------------------------------------------------------------------------------
 // SHA256HashWrapper - hash any input size (must be multiple of 64 bytes for now)
@@ -1303,3 +1462,4 @@ void SHA256BatchWrapper_CPU(
     cudaFree(d_sizes);
     cudaFree(d_hashes);
 }
+

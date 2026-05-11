@@ -76,36 +76,60 @@ std::vector<FileTask> Notary::SignBatch(
     if (valid_inputs.empty())
         return tasks;
 
-    // Step 2: Batch hash all valid files on GPU
     uint32_t num_valid = valid_inputs.size();
+
+    // Step 2: Batch hash all valid files on GPU
     std::vector<uint64_t> h_hashes(num_valid * 4, 0);
     SHA256BatchWrapper_CPU(valid_inputs, h_hashes.data(), num_valid);
 
-    // Step 3: Sign each hash on GPU
+    // Copy hashes into tasks
     for (uint32_t i = 0; i < num_valid; i++)
     {
         int task_idx = valid_indices[i];
-
-        // Copy hash into task
         tasks[task_idx].hash[0] = h_hashes[i * 4 + 0];
         tasks[task_idx].hash[1] = h_hashes[i * 4 + 1];
         tasks[task_idx].hash[2] = h_hashes[i * 4 + 2];
         tasks[task_idx].hash[3] = h_hashes[i * 4 + 3];
+    }
 
-        // Sign on GPU
-        SignWrapper_CPU(
-            tasks[task_idx].r,
-            tasks[task_idx].s,
-            tasks[task_idx].hash,
-            h_privkey,
-            h_k);
+    // Step 3: Batch sign all hashes on GPU
+    std::vector<uint64_t> h_r(num_valid * 4, 0);
+    std::vector<uint64_t> h_s(num_valid * 4, 0);
 
+    // Build flat messages array
+    std::vector<uint64_t> h_messages(num_valid * 4, 0);
+    for (uint32_t i = 0; i < num_valid; i++)
+    {
+        int task_idx = valid_indices[i];
+        h_messages[i * 4 + 0] = tasks[task_idx].hash[0];
+        h_messages[i * 4 + 1] = tasks[task_idx].hash[1];
+        h_messages[i * 4 + 2] = tasks[task_idx].hash[2];
+        h_messages[i * 4 + 3] = tasks[task_idx].hash[3];
+    }
+
+    SignBatchWrapper_CPU(
+        h_r.data(), h_s.data(),
+        h_messages.data(),
+        h_privkey, h_k,
+        num_valid);
+
+    // Copy signatures into tasks
+    for (uint32_t i = 0; i < num_valid; i++)
+    {
+        int task_idx = valid_indices[i];
+        tasks[task_idx].r[0] = h_r[i * 4 + 0];
+        tasks[task_idx].r[1] = h_r[i * 4 + 1];
+        tasks[task_idx].r[2] = h_r[i * 4 + 2];
+        tasks[task_idx].r[3] = h_r[i * 4 + 3];
+        tasks[task_idx].s[0] = h_s[i * 4 + 0];
+        tasks[task_idx].s[1] = h_s[i * 4 + 1];
+        tasks[task_idx].s[2] = h_s[i * 4 + 2];
+        tasks[task_idx].s[3] = h_s[i * 4 + 3];
         tasks[task_idx].status = FileTaskStatus::Success;
     }
 
     return tasks;
 }
-
 
 std::vector<FileTask> Notary::VerifyBatch(
     std::vector<FileTask>& tasks,
@@ -135,32 +159,49 @@ std::vector<FileTask> Notary::VerifyBatch(
     if (valid_inputs.empty())
         return tasks;
 
-    // Step 2: Batch hash all valid files on GPU
     uint32_t num_valid = valid_inputs.size();
+
+    // Step 2: Batch hash all valid files on GPU
     std::vector<uint64_t> h_hashes(num_valid * 4, 0);
     SHA256BatchWrapper_CPU(valid_inputs, h_hashes.data(), num_valid);
 
-    // Step 3: Verify each hash on GPU
+    // Step 3: Build flat arrays for verify
+    std::vector<uint64_t> h_r(num_valid * 4, 0);
+    std::vector<uint64_t> h_s(num_valid * 4, 0);
+    std::vector<uint64_t> h_messages(num_valid * 4, 0);
+
     for (uint32_t i = 0; i < num_valid; i++)
     {
         int task_idx = valid_indices[i];
+        h_messages[i * 4 + 0] = h_hashes[i * 4 + 0];
+        h_messages[i * 4 + 1] = h_hashes[i * 4 + 1];
+        h_messages[i * 4 + 2] = h_hashes[i * 4 + 2];
+        h_messages[i * 4 + 3] = h_hashes[i * 4 + 3];
+        h_r[i * 4 + 0] = tasks[task_idx].r[0];
+        h_r[i * 4 + 1] = tasks[task_idx].r[1];
+        h_r[i * 4 + 2] = tasks[task_idx].r[2];
+        h_r[i * 4 + 3] = tasks[task_idx].r[3];
+        h_s[i * 4 + 0] = tasks[task_idx].s[0];
+        h_s[i * 4 + 1] = tasks[task_idx].s[1];
+        h_s[i * 4 + 2] = tasks[task_idx].s[2];
+        h_s[i * 4 + 3] = tasks[task_idx].s[3];
+    }
 
-        // Copy hash into task
-        tasks[task_idx].hash[0] = h_hashes[i * 4 + 0];
-        tasks[task_idx].hash[1] = h_hashes[i * 4 + 1];
-        tasks[task_idx].hash[2] = h_hashes[i * 4 + 2];
-        tasks[task_idx].hash[3] = h_hashes[i * 4 + 3];
+    // Step 4: Batch verify on GPU
+    std::vector<uint32_t> h_results(num_valid, 0);
+    VerifyBatchWrapper_CPU(
+        h_results.data(),
+        h_r.data(), h_s.data(),
+        h_messages.data(),
+        h_pubkey_x, h_pubkey_y,
+        num_valid);
 
-        // Verify on GPU
-        VerifyWrapper_CPU(
-            &tasks[task_idx].verify_result,
-            tasks[task_idx].r,
-            tasks[task_idx].s,
-            tasks[task_idx].hash,
-            h_pubkey_x,
-            h_pubkey_y);
-
-        if (tasks[task_idx].verify_result != 1)
+    // Copy results into tasks
+    for (uint32_t i = 0; i < num_valid; i++)
+    {
+        int task_idx = valid_indices[i];
+        tasks[task_idx].verify_result = h_results[i];
+        if (h_results[i] != 1)
             tasks[task_idx].status = FileTaskStatus::VerifyError;
     }
 
