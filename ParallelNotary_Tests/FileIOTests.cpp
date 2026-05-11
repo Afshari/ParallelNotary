@@ -1,0 +1,46 @@
+#include "pch.h"
+#include "cpu\GPUMath.h"
+#include "FileIO.h"
+#include "TestHelpers.h"
+
+TEST(FileIOTests, ReadFile_TooLarge)
+{
+    // Create a file larger than MAX_FILE_SIZE (1024 bytes)
+    std::string filepath = GetTestDataPath("hash/too_large.bin");
+    std::vector<uint8_t> large_data(2048, 0xAB);
+    FileIO::WriteFile(filepath, large_data);
+
+    // Should return empty vector
+    std::vector<uint8_t> result = FileIO::ReadFile(filepath);
+    EXPECT_EQ(result.size(), 0);
+}
+
+TEST(FileIOTests, ReadFile_NotFound)
+{
+    std::vector<uint8_t> result = FileIO::ReadFile(GetTestDataPath("hash/nonexistent.bin"));
+    EXPECT_EQ(result.size(), 0);
+}
+
+TEST(FileIOTests, ReadFile_CorrectContent)
+{
+    // Write known content then read it back
+    std::string filepath = GetTestDataPath("hash/test_content.bin");
+    std::vector<uint8_t> original = { 0x01, 0x02, 0x03, 0x04, 0x05 };
+    FileIO::WriteFile(filepath, original);
+
+    std::vector<uint8_t> result = FileIO::ReadFile(filepath);
+
+    ASSERT_EQ(result.size(), 5);
+    EXPECT_EQ(result[0], 0x01);
+    EXPECT_EQ(result[1], 0x02);
+    EXPECT_EQ(result[2], 0x03);
+    EXPECT_EQ(result[3], 0x04);
+    EXPECT_EQ(result[4], 0x05);
+}
+
+TEST(FileIOTests, ReadFile_CorrectSize)
+{
+    // test_receipt.txt is 62 bytes
+    std::vector<uint8_t> result = FileIO::ReadFile(GetTestDataPath("hash/test_receipt.txt"));
+    EXPECT_EQ(result.size(), 62);
+}

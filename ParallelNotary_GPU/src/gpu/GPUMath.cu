@@ -446,64 +446,6 @@ void ComputePublicKeyWrapper_CPU(uint64_t* h_px, uint64_t* h_py, uint64_t* h_pri
     cudaFree(d_privkey);
 }
 
-// ---------------------------------------------------------------------------------------
-__global__ void SignWrapper(cgbn_mem_t<256>* r,
-    cgbn_mem_t<256>* s,
-    cgbn_mem_t<256>* message,
-    cgbn_mem_t<256>* privkey,
-    cgbn_mem_t<256>* k)
-{
-    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
-    env256_t  env(ctx);
-    env256_t::cgbn_t R, S, MSG, PRIVKEY, K, P, N;
-
-    cgbn_load(env, MSG, message);
-    cgbn_load(env, PRIVKEY, privkey);
-    cgbn_load(env, K, k);
-    LoadP(env, P);
-    LoadN(env, N);
-
-    _Sign(env, R, S, MSG, PRIVKEY, K, P, N);
-
-    cgbn_store(env, r, R);
-    cgbn_store(env, s, S);
-}
-
-void SignWrapper_CPU(uint64_t* h_r,
-    uint64_t* h_s,
-    uint64_t* h_message,
-    uint64_t* h_privkey,
-    uint64_t* h_k)
-{
-    cgbn_mem_t<256>* d_r;
-    cgbn_mem_t<256>* d_s;
-    cgbn_mem_t<256>* d_message;
-    cgbn_mem_t<256>* d_privkey;
-    cgbn_mem_t<256>* d_k;
-
-    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
-    cudaMalloc(&d_s, sizeof(cgbn_mem_t<256>));
-    cudaMalloc(&d_message, sizeof(cgbn_mem_t<256>));
-    cudaMalloc(&d_privkey, sizeof(cgbn_mem_t<256>));
-    cudaMalloc(&d_k, sizeof(cgbn_mem_t<256>));
-
-    cudaMemcpy(d_message, h_message, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_privkey, h_privkey, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_k, h_k, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
-
-    SignWrapper << <1, TPI >> > (d_r, d_s, d_message, d_privkey, d_k);
-    cudaDeviceSynchronize();
-
-    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
-    cudaMemcpy(h_s, d_s, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
-
-    cudaFree(d_r);
-    cudaFree(d_s);
-    cudaFree(d_message);
-    cudaFree(d_privkey);
-    cudaFree(d_k);
-}
-
 
 // ---------------------------------------------------------------------------------------
 // Wrapper for r = a - b mod N
@@ -684,72 +626,6 @@ void ModMultNWrapper_CPU(uint64_t* h_r, uint64_t* h_a, uint64_t* h_b)
     cudaFree(d_r);
     cudaFree(d_a);
     cudaFree(d_b);
-}
-
-// ---------------------------------------------------------------------------------------
-__global__ void VerifyWrapper(uint32_t* result,
-    cgbn_mem_t<256>* r,
-    cgbn_mem_t<256>* s,
-    cgbn_mem_t<256>* message,
-    cgbn_mem_t<256>* pubkey_x,
-    cgbn_mem_t<256>* pubkey_y)
-{
-    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
-    env256_t  env(ctx);
-    env256_t::cgbn_t R, S, MSG, PX, PY, P, N;
-
-    cgbn_load(env, R, r);
-    cgbn_load(env, S, s);
-    cgbn_load(env, MSG, message);
-    cgbn_load(env, PX, pubkey_x);
-    cgbn_load(env, PY, pubkey_y);
-    LoadP(env, P);
-    LoadN(env, N);
-
-    uint32_t res = _Verify(env, R, S, MSG, PX, PY, P, N);
-
-    if (threadIdx.x == 0)
-        *result = res;
-}
-
-void VerifyWrapper_CPU(uint32_t* h_result,
-    uint64_t* h_r,
-    uint64_t* h_s,
-    uint64_t* h_message,
-    uint64_t* h_pubkey_x,
-    uint64_t* h_pubkey_y)
-{
-    uint32_t* d_result;
-    cgbn_mem_t<256>* d_r;
-    cgbn_mem_t<256>* d_s;
-    cgbn_mem_t<256>* d_message;
-    cgbn_mem_t<256>* d_pubkey_x;
-    cgbn_mem_t<256>* d_pubkey_y;
-
-    cudaMalloc(&d_result, sizeof(uint32_t));
-    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
-    cudaMalloc(&d_s, sizeof(cgbn_mem_t<256>));
-    cudaMalloc(&d_message, sizeof(cgbn_mem_t<256>));
-    cudaMalloc(&d_pubkey_x, sizeof(cgbn_mem_t<256>));
-    cudaMalloc(&d_pubkey_y, sizeof(cgbn_mem_t<256>));
-
-    cudaMemcpy(d_r, h_r, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_s, h_s, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_message, h_message, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_pubkey_x, h_pubkey_x, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_pubkey_y, h_pubkey_y, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
-
-    VerifyWrapper << <1, TPI >> > (d_result, d_r, d_s, d_message, d_pubkey_x, d_pubkey_y);
-    cudaDeviceSynchronize();
-
-    cudaMemcpy(h_result, d_result, sizeof(uint32_t), cudaMemcpyDeviceToHost);
-
-    cudaFree(d_result);
-    cudaFree(d_r);
-    cudaFree(d_s);
-    cudaFree(d_message);
-    cudaFree(d_pubkey_x);
-    cudaFree(d_pubkey_y);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1079,4 +955,218 @@ void SignStep7Wrapper_CPU(uint64_t* h_s,
     cudaFree(d_s);
     cudaFree(d_k_inv);
     cudaFree(d_inner);
+}
+
+// ---------------------------------------------------------------------------------------
+__global__ void SignWrapper(cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* s,
+    cgbn_mem_t<256>* message,
+    cgbn_mem_t<256>* privkey,
+    cgbn_mem_t<256>* k)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, S, MSG, PRIVKEY, K, P, N;
+
+    cgbn_load(env, MSG, message);
+    cgbn_load(env, PRIVKEY, privkey);
+    cgbn_load(env, K, k);
+    LoadP(env, P);
+    LoadN(env, N);
+
+    _Sign(env, R, S, MSG, PRIVKEY, K, P, N);
+
+    cgbn_store(env, r, R);
+    cgbn_store(env, s, S);
+}
+
+void SignWrapper_CPU(uint64_t* h_r,
+    uint64_t* h_s,
+    uint64_t* h_message,
+    uint64_t* h_privkey,
+    uint64_t* h_k)
+{
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_s;
+    cgbn_mem_t<256>* d_message;
+    cgbn_mem_t<256>* d_privkey;
+    cgbn_mem_t<256>* d_k;
+
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_s, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_message, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_privkey, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_k, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_message, h_message, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_privkey, h_privkey, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_k, h_k, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    SignWrapper << <1, TPI >> > (d_r, d_s, d_message, d_privkey, d_k);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_r, d_r, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_s, d_s, sizeof(cgbn_mem_t<256>), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_r);
+    cudaFree(d_s);
+    cudaFree(d_message);
+    cudaFree(d_privkey);
+    cudaFree(d_k);
+}
+
+
+// ---------------------------------------------------------------------------------------
+__global__ void VerifyWrapper(uint32_t* result,
+    cgbn_mem_t<256>* r,
+    cgbn_mem_t<256>* s,
+    cgbn_mem_t<256>* message,
+    cgbn_mem_t<256>* pubkey_x,
+    cgbn_mem_t<256>* pubkey_y)
+{
+    context_t ctx(cgbn_monitor_t::cgbn_no_checks);
+    env256_t  env(ctx);
+    env256_t::cgbn_t R, S, MSG, PX, PY, P, N;
+
+    cgbn_load(env, R, r);
+    cgbn_load(env, S, s);
+    cgbn_load(env, MSG, message);
+    cgbn_load(env, PX, pubkey_x);
+    cgbn_load(env, PY, pubkey_y);
+    LoadP(env, P);
+    LoadN(env, N);
+
+    uint32_t res = _Verify(env, R, S, MSG, PX, PY, P, N);
+
+    if (threadIdx.x == 0)
+        *result = res;
+}
+
+void VerifyWrapper_CPU(uint32_t* h_result,
+    uint64_t* h_r,
+    uint64_t* h_s,
+    uint64_t* h_message,
+    uint64_t* h_pubkey_x,
+    uint64_t* h_pubkey_y)
+{
+    uint32_t* d_result;
+    cgbn_mem_t<256>* d_r;
+    cgbn_mem_t<256>* d_s;
+    cgbn_mem_t<256>* d_message;
+    cgbn_mem_t<256>* d_pubkey_x;
+    cgbn_mem_t<256>* d_pubkey_y;
+
+    cudaMalloc(&d_result, sizeof(uint32_t));
+    cudaMalloc(&d_r, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_s, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_message, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_pubkey_x, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_pubkey_y, sizeof(cgbn_mem_t<256>));
+
+    cudaMemcpy(d_r, h_r, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_s, h_s, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_message, h_message, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_pubkey_x, h_pubkey_x, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_pubkey_y, h_pubkey_y, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+
+    VerifyWrapper << <1, TPI >> > (d_result, d_r, d_s, d_message, d_pubkey_x, d_pubkey_y);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_result, d_result, sizeof(uint32_t), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_result);
+    cudaFree(d_r);
+    cudaFree(d_s);
+    cudaFree(d_message);
+    cudaFree(d_pubkey_x);
+    cudaFree(d_pubkey_y);
+}
+
+
+// --------------------------------------------------------------------------------
+// SHA256HashWrapper - hash any input size (must be multiple of 64 bytes for now)
+// input: d_input, input_size (bytes), output: d_hash (4 x uint64_t, little-endian)
+// --------------------------------------------------------------------------------
+__global__ void SHA256HashWrapper(uint8_t* d_input, uint64_t input_size, uint64_t* d_hash)
+{
+    uint32_t s[8];
+    uint32_t w[16];
+
+    SHA256Initialize(s);
+
+    // --- Process all complete 64-byte blocks ---
+    uint64_t full_blocks = input_size / 64;
+    for (uint64_t block = 0; block < full_blocks; block++) {
+        for (int i = 0; i < 16; i++) {
+            w[i] = ((uint32_t)d_input[block * 64 + i * 4] << 24) |
+                ((uint32_t)d_input[block * 64 + i * 4 + 1] << 16) |
+                ((uint32_t)d_input[block * 64 + i * 4 + 2] << 8) |
+                ((uint32_t)d_input[block * 64 + i * 4 + 3]);
+        }
+        SHA256Transform(s, w);
+    }
+
+    // --- Handle partial last block + padding ---
+    uint64_t remaining = input_size % 64;
+    uint64_t bit_length = input_size * 8;
+
+    // Zero out w
+    for (int i = 0; i < 16; i++)
+        w[i] = 0;
+
+    // Copy remaining bytes into w
+    for (uint64_t i = 0; i < remaining; i++) {
+        uint64_t byte_pos = full_blocks * 64 + i;
+        int word_idx = i / 4;
+        int byte_idx = 3 - (i % 4); // big-endian
+        w[word_idx] |= ((uint32_t)d_input[byte_pos] << (byte_idx * 8));
+    }
+
+    // Append 0x80 bit
+    int word_idx = remaining / 4;
+    int byte_idx = 3 - (remaining % 4);
+    w[word_idx] |= (0x80u << (byte_idx * 8));
+
+    // If padding + length fits in this block (remaining < 56)
+    if (remaining < 56) {
+        w[14] = (uint32_t)(bit_length >> 32);
+        w[15] = (uint32_t)(bit_length & 0xFFFFFFFF);
+        SHA256Transform(s, w);
+    }
+    else {
+        // Need an extra block for the length
+        SHA256Transform(s, w);
+
+        for (int i = 0; i < 16; i++)
+            w[i] = 0;
+        w[14] = (uint32_t)(bit_length >> 32);
+        w[15] = (uint32_t)(bit_length & 0xFFFFFFFF);
+        SHA256Transform(s, w);
+    }
+
+    // --- Output as 4 x uint64_t little-endian limbs ---
+    d_hash[0] = ((uint64_t)s[0] << 32) | s[1];
+    d_hash[1] = ((uint64_t)s[2] << 32) | s[3];
+    d_hash[2] = ((uint64_t)s[4] << 32) | s[5];
+    d_hash[3] = ((uint64_t)s[6] << 32) | s[7];
+}
+
+// --------------------------------------------------------------------------------
+void SHA256HashWrapper_CPU(uint8_t* h_input, uint64_t input_size, uint64_t* h_hash)
+{
+    uint8_t* d_input;
+    uint64_t* d_hash;
+
+    cudaMalloc(&d_input, input_size * sizeof(uint8_t));
+    cudaMalloc(&d_hash, 4 * sizeof(uint64_t));
+
+    cudaMemcpy(d_input, h_input, input_size * sizeof(uint8_t), cudaMemcpyHostToDevice);
+
+    SHA256HashWrapper << <1, 1 >> > (d_input, input_size, d_hash);
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_hash, d_hash, 4 * sizeof(uint64_t), cudaMemcpyDeviceToHost);
+
+    cudaFree(d_input);
+    cudaFree(d_hash);
 }

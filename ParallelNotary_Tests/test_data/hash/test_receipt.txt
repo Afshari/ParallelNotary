@@ -1,0 +1,4 @@
+Invoice #12345
+Date: 2026-05-11
+Amount: $99.99
+Status: Paid
