@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "cpu\GPUMath.h"
 #include "FileIO.h"
+#include "Notary.h"
 #include "TestHelpers.h"
 
 TEST(FileIOTests, ReadFile_TooLarge)
@@ -11,13 +12,14 @@ TEST(FileIOTests, ReadFile_TooLarge)
     FileIO::WriteFile(filepath, large_data);
 
     // Should return empty vector
-    std::vector<uint8_t> result = FileIO::ReadFile(filepath);
+    std::vector<uint8_t> result = FileIO::ReadFile(filepath, Notary::GetConfig().max_file_size);
     EXPECT_EQ(result.size(), 0);
 }
 
 TEST(FileIOTests, ReadFile_NotFound)
 {
-    std::vector<uint8_t> result = FileIO::ReadFile(GetTestDataPath("hash/nonexistent.bin"));
+    std::vector<uint8_t> result = FileIO::ReadFile(GetTestDataPath("hash/nonexistent.bin"), 
+        Notary::GetConfig().max_file_size);
     EXPECT_EQ(result.size(), 0);
 }
 
@@ -28,7 +30,7 @@ TEST(FileIOTests, ReadFile_CorrectContent)
     std::vector<uint8_t> original = { 0x01, 0x02, 0x03, 0x04, 0x05 };
     FileIO::WriteFile(filepath, original);
 
-    std::vector<uint8_t> result = FileIO::ReadFile(filepath);
+    std::vector<uint8_t> result = FileIO::ReadFile(filepath, Notary::GetConfig().max_file_size);
 
     ASSERT_EQ(result.size(), 5);
     EXPECT_EQ(result[0], 0x01);
@@ -41,6 +43,7 @@ TEST(FileIOTests, ReadFile_CorrectContent)
 TEST(FileIOTests, ReadFile_CorrectSize)
 {
     // test_receipt.txt is 62 bytes
-    std::vector<uint8_t> result = FileIO::ReadFile(GetTestDataPath("hash/test_receipt.txt"));
+    std::vector<uint8_t> result = FileIO::ReadFile(GetTestDataPath("hash/test_receipt.txt"),
+                                    Notary::GetConfig().max_file_size);
     EXPECT_EQ(result.size(), 62);
 }

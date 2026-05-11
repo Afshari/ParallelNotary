@@ -35,8 +35,9 @@ void SignStep5Wrapper_CPU(uint64_t* h_tmp, uint64_t* h_r, uint64_t* h_privkey);
 void SignStep6Wrapper_CPU(uint64_t* h_inner, uint64_t* h_message, uint64_t* h_tmp);
 void SignStep7Wrapper_CPU(uint64_t* h_s, uint64_t* h_k_inv, uint64_t* h_inner);
 void SHA256HashWrapper_CPU(uint8_t* h_input, uint64_t input_size, uint64_t* h_hash);
-void SHA256BatchWrapper_CPU(std::vector<std::vector<uint8_t>>& h_inputs, uint64_t* h_hashes, uint32_t num_files);
-void SignBatchWrapper_CPU(uint64_t* h_r, uint64_t* h_s, uint64_t* h_messages,
-    uint64_t* h_privkey, uint64_t* h_k, uint32_t num_files);
-void VerifyBatchWrapper_CPU(uint32_t* h_results, uint64_t* h_r, uint64_t* h_s,
-    uint64_t* h_messages, uint64_t* h_pubkey_x, uint64_t* h_pubkey_y, uint32_t num_files);
+void SHA256BatchWrapper_CPU(std::vector<std::vector<uint8_t>>& h_inputs, uint64_t* h_hashes, 
+                            uint32_t num_files, uint32_t  threads_per_block);
+void SignBatchWrapper_CPU(uint64_t* h_r, uint64_t* h_s, uint64_t* h_messages, uint64_t* h_privkey, 
+                            uint64_t* h_k, uint32_t num_files, uint32_t  threads_per_block);
+void VerifyBatchWrapper_CPU(uint32_t* h_results, uint64_t* h_r, uint64_t* h_s, uint64_t* h_messages, 
+        uint64_t* h_pubkey_x, uint64_t* h_pubkey_y, uint32_t num_files, uint32_t  threads_per_block);
