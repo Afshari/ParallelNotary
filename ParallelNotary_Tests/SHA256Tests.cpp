@@ -2,15 +2,7 @@
 #include "cpu\GPUMath.h"
 #include "FileIO.h"
 #include <filesystem>
-
-static std::string GetTestDataPath(const std::string& relative_path)
-{
-    std::string root = std::filesystem::current_path()
-        .parent_path()
-        .parent_path()
-        .string();
-    return root + "/ParallelNotary_Tests/test_data/" + relative_path;
-}
+#include "TestHelpers.h"
 
 TEST(SHA256Tests, AllZeros_64bytes)
 {
@@ -122,4 +114,78 @@ TEST(SHA256Tests, ReadFromFile_1024bytes)
     EXPECT_EQ(h_hash[1], 0x14A4CE3D800E69EFULL);
     EXPECT_EQ(h_hash[2], 0x9CE1009EB327CCF4ULL);
     EXPECT_EQ(h_hash[3], 0x58AFE09C242C26C9ULL);
+}
+
+TEST(FileIOTests, ReadFile_TextFile)
+{
+    std::vector<uint8_t> data = FileIO::ReadFile(GetTestDataPath("hash/test_receipt.txt"));
+
+    // Verify file was read correctly
+    EXPECT_EQ(data.size(), 62);
+    EXPECT_FALSE(data.empty());
+}
+
+TEST(SHA256Tests, ReadFromFile_TextFile_62bytes)
+{
+    std::vector<uint8_t> data = FileIO::ReadFile(GetTestDataPath("hash/test_receipt.txt"));
+    ASSERT_EQ(data.size(), 62);
+
+    uint64_t h_hash[4] = { 0, 0, 0, 0 };
+    SHA256HashWrapper_CPU(data.data(), data.size(), h_hash);
+
+    // Python: hashlib.sha256(open('test_receipt.txt','rb').read()).hexdigest()
+    // = 69aa06875cb97eedc97c5855dc74fd5c2d0dc31aab78aab2d32f2e0164136287
+    EXPECT_EQ(h_hash[0], 0x69AA06875CB97EEDULL);
+    EXPECT_EQ(h_hash[1], 0xC97C5855DC74FD5CULL);
+    EXPECT_EQ(h_hash[2], 0x2D0DC31AAB78AAB2ULL);
+    EXPECT_EQ(h_hash[3], 0xD32F2E0164136287ULL);
+}
+
+TEST(SHA256Tests, Sequential_100bytes)
+{
+    uint8_t h_input[100];
+    for (int i = 0; i < 100; i++)
+        h_input[i] = i % 256;
+    uint64_t h_hash[4] = { 0, 0, 0, 0 };
+
+    SHA256HashWrapper_CPU(h_input, 100, h_hash);
+
+    // Python: hashlib.sha256(bytes(range(100))).hexdigest()
+    // = bce0aff19cf5aa6a7469a30d61d04e4376e4bbf6381052ee9e7f33925c954d52
+    EXPECT_EQ(h_hash[0], 0xBCE0AFF19CF5AA6AULL);
+    EXPECT_EQ(h_hash[1], 0x7469A30D61D04E43ULL);
+    EXPECT_EQ(h_hash[2], 0x76E4BBF6381052EEULL);
+    EXPECT_EQ(h_hash[3], 0x9E7F33925C954D52ULL);
+}
+
+TEST(SHA256Tests, AllAB_500bytes)
+{
+    uint8_t h_input[500];
+    memset(h_input, 0xAB, 500);
+    uint64_t h_hash[4] = { 0, 0, 0, 0 };
+
+    SHA256HashWrapper_CPU(h_input, 500, h_hash);
+
+    // Python: hashlib.sha256(bytes([0xAB] * 500)).hexdigest()
+    // = 140f20374e4deb7173231b17748bf27f40f4896a4c5fd956825843f6afbd72e7
+    EXPECT_EQ(h_hash[0], 0x140F20374E4DEB71ULL);
+    EXPECT_EQ(h_hash[1], 0x73231B17748BF27FULL);
+    EXPECT_EQ(h_hash[2], 0x40F4896A4C5FD956ULL);
+    EXPECT_EQ(h_hash[3], 0x825843F6AFBD72E7ULL);
+}
+
+TEST(SHA256Tests, All7F_1000bytes)
+{
+    uint8_t h_input[1000];
+    memset(h_input, 0x7F, 1000);
+    uint64_t h_hash[4] = { 0, 0, 0, 0 };
+
+    SHA256HashWrapper_CPU(h_input, 1000, h_hash);
+
+    // Python: hashlib.sha256(bytes([0x7F] * 1000)).hexdigest()
+    // = 10fbfba6b30d4c08e89cf2a49a5669dd1e989fbdce2a70f6760305aa05302caf
+    EXPECT_EQ(h_hash[0], 0x10FBFBA6B30D4C08ULL);
+    EXPECT_EQ(h_hash[1], 0xE89CF2A49A5669DDULL);
+    EXPECT_EQ(h_hash[2], 0x1E989FBDCE2A70F6ULL);
+    EXPECT_EQ(h_hash[3], 0x760305AA05302CAFULL);
 }

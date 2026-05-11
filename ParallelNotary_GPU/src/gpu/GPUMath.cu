@@ -1104,28 +1104,43 @@ __global__ void SHA256HashWrapper(uint8_t* d_input, uint64_t input_size, uint64_
         SHA256Transform(s, w);
     }
 
-    // --- Padding block ---
-    // length in bits as big-endian uint64_t
+    // --- Handle partial last block + padding ---
+    uint64_t remaining = input_size % 64;
     uint64_t bit_length = input_size * 8;
 
-    w[0] = 0x80000000;
-    w[1] = 0x00000000;
-    w[2] = 0x00000000;
-    w[3] = 0x00000000;
-    w[4] = 0x00000000;
-    w[5] = 0x00000000;
-    w[6] = 0x00000000;
-    w[7] = 0x00000000;
-    w[8] = 0x00000000;
-    w[9] = 0x00000000;
-    w[10] = 0x00000000;
-    w[11] = 0x00000000;
-    w[12] = 0x00000000;
-    w[13] = 0x00000000;
-    w[14] = (uint32_t)(bit_length >> 32);
-    w[15] = (uint32_t)(bit_length & 0xFFFFFFFF);
+    // Zero out w
+    for (int i = 0; i < 16; i++)
+        w[i] = 0;
 
-    SHA256Transform(s, w);
+    // Copy remaining bytes into w
+    for (uint64_t i = 0; i < remaining; i++) {
+        uint64_t byte_pos = full_blocks * 64 + i;
+        int word_idx = i / 4;
+        int byte_idx = 3 - (i % 4); // big-endian
+        w[word_idx] |= ((uint32_t)d_input[byte_pos] << (byte_idx * 8));
+    }
+
+    // Append 0x80 bit
+    int word_idx = remaining / 4;
+    int byte_idx = 3 - (remaining % 4);
+    w[word_idx] |= (0x80u << (byte_idx * 8));
+
+    // If padding + length fits in this block (remaining < 56)
+    if (remaining < 56) {
+        w[14] = (uint32_t)(bit_length >> 32);
+        w[15] = (uint32_t)(bit_length & 0xFFFFFFFF);
+        SHA256Transform(s, w);
+    }
+    else {
+        // Need an extra block for the length
+        SHA256Transform(s, w);
+
+        for (int i = 0; i < 16; i++)
+            w[i] = 0;
+        w[14] = (uint32_t)(bit_length >> 32);
+        w[15] = (uint32_t)(bit_length & 0xFFFFFFFF);
+        SHA256Transform(s, w);
+    }
 
     // --- Output as 4 x uint64_t little-endian limbs ---
     d_hash[0] = ((uint64_t)s[0] << 32) | s[1];

@@ -19,4 +19,6 @@ public:
 
     // Get file size in bytes
     static uint64_t FileSize(const std::string& filepath);
+
+    static constexpr uint64_t MAX_FILE_SIZE = 1024;
 };

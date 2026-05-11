@@ -11,6 +11,10 @@ std::vector<uint8_t> FileIO::ReadFile(const std::string& filepath)
         return {};
 
     uint64_t size = fs::file_size(filepath);
+
+    if (size > MAX_FILE_SIZE)
+        return {};
+
     std::vector<uint8_t> buffer(size);
 
     std::ifstream file(filepath, std::ios::binary);
