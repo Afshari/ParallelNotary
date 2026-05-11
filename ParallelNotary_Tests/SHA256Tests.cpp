@@ -189,3 +189,77 @@ TEST(SHA256Tests, All7F_1000bytes)
     EXPECT_EQ(h_hash[2], 0x1E989FBDCE2A70F6ULL);
     EXPECT_EQ(h_hash[3], 0x760305AA05302CAFULL);
 }
+
+TEST(SHA256Tests, BatchHash_MatchesSingleHash)
+{
+    // Use our 5 invoice files
+    std::vector<std::vector<uint8_t>> inputs;
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_001.txt")));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_002.txt")));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_003.txt")));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_004.txt")));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_005.txt")));
+
+    uint32_t num_files = 5;
+    uint64_t h_hashes[5 * 4] = { 0 };
+
+    // Batch hash all 5 files
+    SHA256BatchWrapper_CPU(inputs, h_hashes, num_files);
+
+    // Compare each result against single-file hash
+    for (uint32_t i = 0; i < num_files; i++)
+    {
+        uint64_t single_hash[4] = { 0, 0, 0, 0 };
+        SHA256HashWrapper_CPU(inputs[i].data(), inputs[i].size(), single_hash);
+
+        EXPECT_EQ(h_hashes[i * 4 + 0], single_hash[0]) << "File " << i << " hash[0] mismatch";
+        EXPECT_EQ(h_hashes[i * 4 + 1], single_hash[1]) << "File " << i << " hash[1] mismatch";
+        EXPECT_EQ(h_hashes[i * 4 + 2], single_hash[2]) << "File " << i << " hash[2] mismatch";
+        EXPECT_EQ(h_hashes[i * 4 + 3], single_hash[3]) << "File " << i << " hash[3] mismatch";
+    }
+}
+
+TEST(SHA256Tests, BatchHash_KnownValues)
+{
+    std::vector<std::vector<uint8_t>> inputs;
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_001.txt")));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_002.txt")));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_003.txt")));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_004.txt")));
+    inputs.push_back(FileIO::ReadFile(GetTestDataPath("batch/invoice_005.txt")));
+
+    uint32_t num_files = 5;
+    uint64_t h_hashes[5 * 4] = { 0 };
+
+    SHA256BatchWrapper_CPU(inputs, h_hashes, num_files);
+
+    // invoice_001.txt: fcb065ff8776efa7c68433000b54ce7bfb19972797d876f6fa0613d5667ad429
+    EXPECT_EQ(h_hashes[0], 0xFCB065FF8776EFA7ULL);
+    EXPECT_EQ(h_hashes[1], 0xC68433000B54CE7BULL);
+    EXPECT_EQ(h_hashes[2], 0xFB19972797D876F6ULL);
+    EXPECT_EQ(h_hashes[3], 0xFA0613D5667AD429ULL);
+
+    // invoice_002.txt: 3ee19e8bdb2100682d4d000a2c646ab4c1da0a5881427c134b988571f47baf68
+    EXPECT_EQ(h_hashes[4], 0x3EE19E8BDB210068ULL);
+    EXPECT_EQ(h_hashes[5], 0x2D4D000A2C646AB4ULL);
+    EXPECT_EQ(h_hashes[6], 0xC1DA0A5881427C13ULL);
+    EXPECT_EQ(h_hashes[7], 0x4B988571F47BAF68ULL);
+
+    // invoice_003.txt: 68842003f00c34013bb9ea30e7ab6dc753ee1206a33f232d6e6fd4da38b95f22
+    EXPECT_EQ(h_hashes[8], 0x68842003F00C3401ULL);
+    EXPECT_EQ(h_hashes[9], 0x3BB9EA30E7AB6DC7ULL);
+    EXPECT_EQ(h_hashes[10], 0x53EE1206A33F232DULL);
+    EXPECT_EQ(h_hashes[11], 0x6E6FD4DA38B95F22ULL);
+
+    // invoice_004.txt: edd1a85aab6c8a611820f3a3eaf8d98d6109136a85fa97d481713555c68d2ddc
+    EXPECT_EQ(h_hashes[12], 0xEDD1A85AAB6C8A61ULL);
+    EXPECT_EQ(h_hashes[13], 0x1820F3A3EAF8D98DULL);
+    EXPECT_EQ(h_hashes[14], 0x6109136A85FA97D4ULL);
+    EXPECT_EQ(h_hashes[15], 0x81713555C68D2DDCULL);
+
+    // invoice_005.txt: 270d776e9b12a1eeb7055c8c314d8191655645f8a5bdb42bedbeff1a0c99b680
+    EXPECT_EQ(h_hashes[16], 0x270D776E9B12A1EEULL);
+    EXPECT_EQ(h_hashes[17], 0xB7055C8C314D8191ULL);
+    EXPECT_EQ(h_hashes[18], 0x655645F8A5BDB42BULL);
+    EXPECT_EQ(h_hashes[19], 0xEDBEFF1A0C99B680ULL);
+}

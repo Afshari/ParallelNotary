@@ -51,61 +51,117 @@ std::vector<FileTask> Notary::SignBatch(
     uint64_t* h_k)
 {
     std::vector<FileTask> tasks;
+    std::vector<std::vector<uint8_t>> valid_inputs;
+    std::vector<int> valid_indices;
 
-    for (const auto& filepath : filepaths)
+    // Step 1: Read all files on CPU
+    for (int i = 0; i < filepaths.size(); i++)
     {
         FileTask task;
-        task.filepath = filepath;
+        task.filepath = filepaths[i];
+        task.data = FileIO::ReadFile(filepaths[i]);
 
-        // Step 1: Read file
-        task.data = FileIO::ReadFile(filepath);
         if (task.data.empty())
-        {
             task.status = FileTaskStatus::FileReadError;
-            tasks.push_back(task);
-            continue;
+        else
+        {
+            task.status = FileTaskStatus::Pending;
+            valid_inputs.push_back(task.data);
+            valid_indices.push_back(i);
         }
 
-        // Step 2: Hash on GPU
-        SHA256HashWrapper_CPU(task.data.data(), task.data.size(), task.hash);
-
-        // Step 3: Sign on GPU
-        SignWrapper_CPU(task.r, task.s, task.hash, h_privkey, h_k);
-
-        task.status = FileTaskStatus::Success;
         tasks.push_back(task);
+    }
+
+    if (valid_inputs.empty())
+        return tasks;
+
+    // Step 2: Batch hash all valid files on GPU
+    uint32_t num_valid = valid_inputs.size();
+    std::vector<uint64_t> h_hashes(num_valid * 4, 0);
+    SHA256BatchWrapper_CPU(valid_inputs, h_hashes.data(), num_valid);
+
+    // Step 3: Sign each hash on GPU
+    for (uint32_t i = 0; i < num_valid; i++)
+    {
+        int task_idx = valid_indices[i];
+
+        // Copy hash into task
+        tasks[task_idx].hash[0] = h_hashes[i * 4 + 0];
+        tasks[task_idx].hash[1] = h_hashes[i * 4 + 1];
+        tasks[task_idx].hash[2] = h_hashes[i * 4 + 2];
+        tasks[task_idx].hash[3] = h_hashes[i * 4 + 3];
+
+        // Sign on GPU
+        SignWrapper_CPU(
+            tasks[task_idx].r,
+            tasks[task_idx].s,
+            tasks[task_idx].hash,
+            h_privkey,
+            h_k);
+
+        tasks[task_idx].status = FileTaskStatus::Success;
     }
 
     return tasks;
 }
+
 
 std::vector<FileTask> Notary::VerifyBatch(
     std::vector<FileTask>& tasks,
     uint64_t* h_pubkey_x,
     uint64_t* h_pubkey_y)
 {
-    for (auto& task : tasks)
+    std::vector<std::vector<uint8_t>> valid_inputs;
+    std::vector<int> valid_indices;
+
+    // Step 1: Re-read all files on CPU
+    for (int i = 0; i < tasks.size(); i++)
     {
-        if (task.status != FileTaskStatus::Success)
+        if (tasks[i].status != FileTaskStatus::Success)
             continue;
 
-        // Re-read file
-        task.data = FileIO::ReadFile(task.filepath);
-        if (task.data.empty())
+        tasks[i].data = FileIO::ReadFile(tasks[i].filepath);
+        if (tasks[i].data.empty())
         {
-            task.status = FileTaskStatus::FileReadError;
+            tasks[i].status = FileTaskStatus::FileReadError;
             continue;
         }
 
-        // Re-hash on GPU
-        SHA256HashWrapper_CPU(task.data.data(), task.data.size(), task.hash);
+        valid_inputs.push_back(tasks[i].data);
+        valid_indices.push_back(i);
+    }
+
+    if (valid_inputs.empty())
+        return tasks;
+
+    // Step 2: Batch hash all valid files on GPU
+    uint32_t num_valid = valid_inputs.size();
+    std::vector<uint64_t> h_hashes(num_valid * 4, 0);
+    SHA256BatchWrapper_CPU(valid_inputs, h_hashes.data(), num_valid);
+
+    // Step 3: Verify each hash on GPU
+    for (uint32_t i = 0; i < num_valid; i++)
+    {
+        int task_idx = valid_indices[i];
+
+        // Copy hash into task
+        tasks[task_idx].hash[0] = h_hashes[i * 4 + 0];
+        tasks[task_idx].hash[1] = h_hashes[i * 4 + 1];
+        tasks[task_idx].hash[2] = h_hashes[i * 4 + 2];
+        tasks[task_idx].hash[3] = h_hashes[i * 4 + 3];
 
         // Verify on GPU
-        VerifyWrapper_CPU(&task.verify_result, task.r, task.s,
-            task.hash, h_pubkey_x, h_pubkey_y);
+        VerifyWrapper_CPU(
+            &tasks[task_idx].verify_result,
+            tasks[task_idx].r,
+            tasks[task_idx].s,
+            tasks[task_idx].hash,
+            h_pubkey_x,
+            h_pubkey_y);
 
-        if (task.verify_result != 1)
-            task.status = FileTaskStatus::VerifyError;
+        if (tasks[task_idx].verify_result != 1)
+            tasks[task_idx].status = FileTaskStatus::VerifyError;
     }
 
     return tasks;
