@@ -1,6 +1,8 @@
 #include "pch.h"
 #include <filesystem>
 #include <fstream>
+#include "Config.h"
+#include "Notary.h"
 #include "TestHelpers.h"
 #include "ReaderThread.h"
 #include "ThreadSafeQueue.h"
@@ -15,6 +17,11 @@ protected:
     {
         temp_dir = fs::temp_directory_path() / "ReaderThreadTests";
         fs::create_directories(temp_dir);
+
+        Config config = Config::Default();
+        config.batch_size = 10;
+        config.max_file_size = 1024;
+        Notary::SetConfig(config);
     }
 
     void TearDown() override
@@ -29,7 +36,7 @@ TEST_F(ReaderThreadTest, SingleFile_OneBatchPushed)
     auto path = CreateTempFile(temp_dir, "file1.txt", "hello");
 
     ThreadSafeQueue<std::vector<FileTask>> queue;
-    ReaderThread reader({ path }, 10, 1024, queue);
+    ReaderThread reader({ path }, queue);
     reader.run();
 
     auto batch = queue.pop();
@@ -39,7 +46,6 @@ TEST_F(ReaderThreadTest, SingleFile_OneBatchPushed)
     EXPECT_FALSE(batch->at(0).data.empty());
     EXPECT_EQ(batch->at(0).status, FileTaskStatus::Pending);
 
-    // Queue should be closed — next pop returns nullopt
     auto next = queue.pop();
     EXPECT_FALSE(next.has_value());
 }
@@ -52,7 +58,7 @@ TEST_F(ReaderThreadTest, MultipleFiles_FitInOneBatch)
         paths.push_back(CreateTempFile(temp_dir, "f" + std::to_string(i) + ".txt", "data" + std::to_string(i)));
 
     ThreadSafeQueue<std::vector<FileTask>> queue;
-    ReaderThread reader(paths, 10, 1024, queue);
+    ReaderThread reader(paths, queue);
     reader.run();
 
     auto batch = queue.pop();
@@ -70,11 +76,15 @@ TEST_F(ReaderThreadTest, FilesSpanMultipleBatches)
     for (int i = 0; i < 7; i++)
         paths.push_back(CreateTempFile(temp_dir, "f" + std::to_string(i) + ".txt", "content"));
 
+    // Override batch_size for this specific test
+    Config config = Config::Default();
+    config.batch_size = 3;
+    Notary::SetConfig(config);
+
     ThreadSafeQueue<std::vector<FileTask>> queue;
-    ReaderThread reader(paths, 3, 1024, queue);
+    ReaderThread reader(paths, queue);
     reader.run();
 
-    // Expect batches of 3, 3, 1
     auto batch1 = queue.pop();
     ASSERT_TRUE(batch1.has_value());
     EXPECT_EQ(batch1->size(), 3);
@@ -97,7 +107,7 @@ TEST_F(ReaderThreadTest, NonExistentFile_GetsFileReadError)
     std::vector<std::string> paths = { (temp_dir / "doesnotexist.txt").string() };
 
     ThreadSafeQueue<std::vector<FileTask>> queue;
-    ReaderThread reader(paths, 10, 1024, queue);
+    ReaderThread reader(paths, queue);
     reader.run();
 
     auto batch = queue.pop();
@@ -112,8 +122,13 @@ TEST_F(ReaderThreadTest, OversizedFile_GetsFileReadError)
 {
     auto path = CreateTempFile(temp_dir, "big.txt", "this is too long");
 
+    // Override max_file_size for this specific test
+    Config config = Config::Default();
+    config.max_file_size = 4;
+    Notary::SetConfig(config);
+
     ThreadSafeQueue<std::vector<FileTask>> queue;
-    ReaderThread reader({ path }, 10, 4, queue);  // max 4 bytes, file is longer
+    ReaderThread reader({ path }, queue);
     reader.run();
 
     auto batch = queue.pop();
@@ -126,7 +141,7 @@ TEST_F(ReaderThreadTest, OversizedFile_GetsFileReadError)
 TEST_F(ReaderThreadTest, EmptyFileList_QueueClosesImmediately)
 {
     ThreadSafeQueue<std::vector<FileTask>> queue;
-    ReaderThread reader({}, 10, 1024, queue);
+    ReaderThread reader({}, queue);
     reader.run();
 
     auto batch = queue.pop();
@@ -141,7 +156,7 @@ TEST_F(ReaderThreadTest, ExactBatchSize_OneFullBatch)
         paths.push_back(CreateTempFile(temp_dir, "f" + std::to_string(i) + ".txt", "hi"));
 
     ThreadSafeQueue<std::vector<FileTask>> queue;
-    ReaderThread reader(paths, 4, 1024, queue);
+    ReaderThread reader(paths, queue);
     reader.run();
 
     auto batch = queue.pop();

@@ -20,9 +20,13 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\FileIO.cpp" />
+    <ClCompile Include="src\HasherSignerThread.cpp" />
+    <ClCompile Include="src\Keys.cpp" />
+    <ClCompile Include="src\KGeneratorThread.cpp" />
     <ClCompile Include="src\Notary.cpp" />
     <ClCompile Include="src\Config.cpp" />
     <ClCompile Include="src\ReaderThread.cpp" />
+    <ClCompile Include="src\WriterThread.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ParallelNotary_GPU\ParallelNotary_GPU.vcxproj">
@@ -33,9 +37,13 @@
     <ClInclude Include="inc\Config.h" />
     <ClInclude Include="inc\FileIO.h" />
     <ClInclude Include="inc\FileTask.h" />
+    <ClInclude Include="inc\HasherSignerThread.h" />
+    <ClInclude Include="inc\Keys.h" />
+    <ClInclude Include="inc\KGeneratorThread.h" />
     <ClInclude Include="inc\Notary.h" />
     <ClInclude Include="inc\ReaderThread.h" />
     <ClInclude Include="inc\ThreadSafeQueue.h" />
+    <ClInclude Include="inc\WriterThread.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>

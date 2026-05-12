@@ -25,6 +25,16 @@
     <ClCompile Include="src\ReaderThread.cpp">
       <Filter>src</Filter>
     </ClCompile>
+    <ClCompile Include="src\HasherSignerThread.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\WriterThread.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\KGeneratorThread.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Keys.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="inc\FileIO.h">
@@ -43,6 +53,18 @@
       <Filter>inc</Filter>
     </ClInclude>
     <ClInclude Include="inc\ThreadSafeQueue.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HasherSignerThread.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\WriterThread.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\KGeneratorThread.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\Keys.h">
       <Filter>inc</Filter>
     </ClInclude>
   </ItemGroup>

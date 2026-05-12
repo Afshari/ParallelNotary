@@ -111,6 +111,9 @@
     <ClCompile Include="ComputePublicKeyTests.cpp" />
     <ClCompile Include="ECDSATests.cpp" />
     <ClCompile Include="FileIOTests.cpp" />
+    <ClCompile Include="HasherSignerThreadTests.cpp" />
+    <ClCompile Include="KeysTests.cpp" />
+    <ClCompile Include="KGeneratorThreadTests.cpp" />
     <ClCompile Include="ModInvNTests.cpp" />
     <ClCompile Include="ModInvTests.cpp" />
     <ClCompile Include="ModMultNTests.cpp" />
@@ -128,6 +131,7 @@
     <ClCompile Include="ReaderThreadTests.cpp" />
     <ClCompile Include="SHA256Tests.cpp" />
     <ClCompile Include="SignStepsTests.cpp" />
+    <ClCompile Include="WriterThreadTests.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ParallelNotary\ParallelNotary.vcxproj">
