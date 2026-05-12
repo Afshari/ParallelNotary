@@ -2,6 +2,11 @@
 #include <string>
 #include <filesystem>
 #include <fstream>
+#include "ReaderThread.h"
+#include "KGeneratorThread.h"
+#include "HasherSignerThread.h"
+#include "ThreadSafeQueue.h"
+#include "FileTask.h"
 
 namespace fs = std::filesystem;
 
@@ -22,4 +27,20 @@ static std::string CreateTempFile(const fs::path& dir, const std::string& filena
     f << content;
     f.close();
     return filepath.string();
+}
+
+static void RunPipeline(
+    const std::vector<std::string>& paths,
+    ThreadSafeQueue<std::vector<FileTask>>& input_queue,
+    ThreadSafeQueue<std::vector<FileTask>>& kgen_queue,
+    ThreadSafeQueue<std::vector<FileTask>>& output_queue)
+{
+    ReaderThread reader(paths, input_queue);
+    reader.run();
+
+    KGeneratorThread kgen(input_queue, kgen_queue);
+    kgen.run();
+
+    HasherSignerThread signer(kgen_queue, output_queue);
+    signer.run();
 }

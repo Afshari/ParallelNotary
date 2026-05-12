@@ -30,10 +30,10 @@ public:
 
     // Batch operations
     static std::vector<FileTask> SignBatch(
-        const std::vector<std::string>& filepaths,
-        uint64_t* h_privkey,
-        uint64_t* h_k);
-
+        std::vector<FileTask>& tasks,
+        uint64_t* h_privkey
+    );
+    
     static std::vector<FileTask> VerifyBatch(
         std::vector<FileTask>& tasks,
         uint64_t* h_pubkey_x,

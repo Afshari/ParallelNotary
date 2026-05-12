@@ -58,37 +58,27 @@ bool Notary::VerifyFile(const std::string& filepath,
 }
 
 std::vector<FileTask> Notary::SignBatch(
-    const std::vector<std::string>& filepaths,
-    uint64_t* h_privkey,
-    uint64_t* h_k)
+    std::vector<FileTask>& tasks,
+    uint64_t* h_privkey
+)
 {
-    std::vector<FileTask> tasks;
     std::vector<std::vector<uint8_t>> valid_inputs;
     std::vector<int> valid_indices;
 
-    // Step 1: Read all files on CPU
-    for (int i = 0; i < filepaths.size(); i++)
+    // Step 1: Collect valid tasks
+    for (int i = 0; i < (int)tasks.size(); i++)
     {
-        FileTask task;
-        task.filepath = filepaths[i];
-        task.data = FileIO::ReadFile(filepaths[i], Notary::GetConfig().max_file_size);
-
-        if (task.data.empty())
-            task.status = FileTaskStatus::FileReadError;
-        else
+        if (tasks[i].status == FileTaskStatus::Pending)
         {
-            task.status = FileTaskStatus::Pending;
-            valid_inputs.push_back(task.data);
+            valid_inputs.push_back(tasks[i].data);
             valid_indices.push_back(i);
         }
-
-        tasks.push_back(task);
     }
 
     if (valid_inputs.empty())
         return tasks;
 
-    uint32_t num_valid = valid_inputs.size();
+    uint32_t num_valid = (uint32_t)valid_inputs.size();
 
     // Step 2: Batch hash all valid files on GPU
     std::vector<uint64_t> h_hashes(num_valid * 4, 0);
@@ -104,12 +94,10 @@ std::vector<FileTask> Notary::SignBatch(
         tasks[task_idx].hash[3] = h_hashes[i * 4 + 3];
     }
 
-    // Step 3: Batch sign all hashes on GPU
-    std::vector<uint64_t> h_r(num_valid * 4, 0);
-    std::vector<uint64_t> h_s(num_valid * 4, 0);
-
-    // Build flat messages array
+    // Step 3: Build flat messages and k arrays
     std::vector<uint64_t> h_messages(num_valid * 4, 0);
+    std::vector<uint64_t> h_ks(num_valid * 4, 0);
+
     for (uint32_t i = 0; i < num_valid; i++)
     {
         int task_idx = valid_indices[i];
@@ -117,16 +105,26 @@ std::vector<FileTask> Notary::SignBatch(
         h_messages[i * 4 + 1] = tasks[task_idx].hash[1];
         h_messages[i * 4 + 2] = tasks[task_idx].hash[2];
         h_messages[i * 4 + 3] = tasks[task_idx].hash[3];
+
+        h_ks[i * 4 + 0] = tasks[task_idx].k[0];
+        h_ks[i * 4 + 1] = tasks[task_idx].k[1];
+        h_ks[i * 4 + 2] = tasks[task_idx].k[2];
+        h_ks[i * 4 + 3] = tasks[task_idx].k[3];
     }
+
+    // Step 4: Batch sign on GPU
+    std::vector<uint64_t> h_r(num_valid * 4, 0);
+    std::vector<uint64_t> h_s(num_valid * 4, 0);
 
     SignBatchWrapper_CPU(
         h_r.data(), h_s.data(),
         h_messages.data(),
-        h_privkey, h_k,
-        num_valid, 
-        Notary::GetConfig().threads_per_block);
+        h_privkey, h_ks.data(),
+        num_valid,
+        Notary::GetConfig().threads_per_block
+    );
 
-    // Copy signatures into tasks
+    // Step 5: Copy signatures into tasks
     for (uint32_t i = 0; i < num_valid; i++)
     {
         int task_idx = valid_indices[i];
