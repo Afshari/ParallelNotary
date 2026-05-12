@@ -25,6 +25,7 @@
     <ClCompile Include="src\KGeneratorThread.cpp" />
     <ClCompile Include="src\Notary.cpp" />
     <ClCompile Include="src\Config.cpp" />
+    <ClCompile Include="src\Pipeline.cpp" />
     <ClCompile Include="src\ReaderThread.cpp" />
     <ClCompile Include="src\WriterThread.cpp" />
   </ItemGroup>
@@ -41,6 +42,7 @@
     <ClInclude Include="inc\Keys.h" />
     <ClInclude Include="inc\KGeneratorThread.h" />
     <ClInclude Include="inc\Notary.h" />
+    <ClInclude Include="inc\Pipeline.h" />
     <ClInclude Include="inc\ReaderThread.h" />
     <ClInclude Include="inc\ThreadSafeQueue.h" />
     <ClInclude Include="inc\WriterThread.h" />

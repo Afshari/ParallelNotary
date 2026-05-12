@@ -20,7 +20,7 @@ void HasherSignerThread::run()
         if (!batch.has_value())
             break;
 
-        Notary::SignBatch(*batch, Keys::GetPrivateKey());
+        Notary::SignBatch(*batch);
 
         m_output_queue.push(std::move(*batch));
     }

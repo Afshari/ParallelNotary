@@ -175,7 +175,7 @@ TEST_F(HasherSignerThreadTest, SignedFile_VerifiesCorrectly)
     auto& task = batch->at(0);
     EXPECT_EQ(task.status, FileTaskStatus::Success);
 
-    auto results = Notary::VerifyBatch(*batch, h_pubkey_x, h_pubkey_y);
+    auto results = Notary::VerifyBatch(*batch);
     ASSERT_EQ(results.size(), 1);
     EXPECT_EQ(results[0].verify_result, 1U);
 }

@@ -6,6 +6,7 @@
 #include "KGeneratorThread.h"
 #include "HasherSignerThread.h"
 #include "ThreadSafeQueue.h"
+#include "FileIO.h"
 #include "Notary.h"
 #include "Config.h"
 #include "Keys.h"
@@ -145,4 +146,43 @@ TEST_F(WriterThreadTest, WrittenFile_IsNotEmpty)
     fs::path expected = output_dir / "file1.txt.signed";
     ASSERT_TRUE(fs::exists(expected));
     EXPECT_GT(fs::file_size(expected), 0);
+}
+
+// Test 6: Written file has correct format [r:32][s:32][data]
+TEST_F(WriterThreadTest, WrittenFile_HasCorrectFormat)
+{
+    std::string content = "hello world";
+    auto path = CreateTempFile(temp_dir, "file1.txt", content);
+
+    ThreadSafeQueue<std::vector<FileTask>> input_queue;
+    ThreadSafeQueue<std::vector<FileTask>> kgen_queue;
+    ThreadSafeQueue<std::vector<FileTask>> signer_queue;
+
+    RunPipeline({ path }, input_queue, kgen_queue, signer_queue);
+
+    WriterThread writer(signer_queue);
+    writer.run();
+
+    fs::path output = output_dir / "file1.txt.signed";
+    ASSERT_TRUE(fs::exists(output));
+
+    // File size must be exactly 32 + 32 + original data size
+    uint64_t expected_size = 32 + 32 + content.size();
+    EXPECT_EQ(fs::file_size(output), expected_size);
+
+    // Read back and verify structure
+    auto data = FileIO::ReadFile(output.string(), 1088);
+    ASSERT_EQ(data.size(), expected_size);
+
+    // r and s must not be all zeros
+    bool r_nonzero = false, s_nonzero = false;
+    for (int i = 0; i < 32; i++) r_nonzero |= (data[i] != 0);
+    for (int i = 32; i < 64; i++) s_nonzero |= (data[i] != 0);
+    EXPECT_TRUE(r_nonzero);
+    EXPECT_TRUE(s_nonzero);
+
+    // Original data must match
+    std::vector<uint8_t> original(data.begin() + 64, data.end());
+    std::string recovered(original.begin(), original.end());
+    EXPECT_EQ(recovered, content);
 }

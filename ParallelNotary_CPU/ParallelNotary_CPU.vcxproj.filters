@@ -34,7 +34,10 @@
     <ClCompile Include="src\KGeneratorThread.cpp">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="src\Keys.cpp" />
+    <ClCompile Include="src\Keys.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Pipeline.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="inc\FileIO.h">
@@ -65,6 +68,9 @@
       <Filter>inc</Filter>
     </ClInclude>
     <ClInclude Include="inc\Keys.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\Pipeline.h">
       <Filter>inc</Filter>
     </ClInclude>
   </ItemGroup>

@@ -23,6 +23,7 @@ Config Config::Load(const std::string& filepath)
     config.threads_per_block = root.at("gpu").at("threads_per_block").as_int64();
     config.test_data_dir = root.at("paths").at("test_data_dir").as_string().c_str();
     config.output_dir = root.at("paths").at("output_dir").as_string().c_str();
+    config.input_dir = root.at("paths").at("input_dir").as_string().c_str();
 
     return config;
 }
@@ -35,5 +36,6 @@ Config Config::Default()
     config.threads_per_block = 32;
     config.test_data_dir = "test_data";
     config.output_dir = "output";
+    config.input_dir = "input";
     return config;
 }

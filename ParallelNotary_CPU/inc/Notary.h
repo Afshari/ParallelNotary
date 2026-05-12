@@ -29,15 +29,9 @@ public:
         uint64_t* h_s);
 
     // Batch operations
-    static std::vector<FileTask> SignBatch(
-        std::vector<FileTask>& tasks,
-        uint64_t* h_privkey
-    );
-    
-    static std::vector<FileTask> VerifyBatch(
-        std::vector<FileTask>& tasks,
-        uint64_t* h_pubkey_x,
-        uint64_t* h_pubkey_y);
+    static std::vector<FileTask> SignBatch(std::vector<FileTask>& tasks);
+    static std::vector<FileTask> VerifyBatch(std::vector<FileTask>& tasks);
+
 private:
     static Config s_config;
 };

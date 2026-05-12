@@ -1,5 +1,6 @@
 #include "Notary.h"
 #include "FileIO.h"
+#include "Keys.h"
 #include "cpu/GPUMath.h"
 
 // Initialize static member with default config
@@ -57,11 +58,7 @@ bool Notary::VerifyFile(const std::string& filepath,
     return h_result == 1;
 }
 
-std::vector<FileTask> Notary::SignBatch(
-    std::vector<FileTask>& tasks,
-    uint64_t* h_privkey
-)
-{
+std::vector<FileTask> Notary::SignBatch(std::vector<FileTask>& tasks) {
     std::vector<std::vector<uint8_t>> valid_inputs;
     std::vector<int> valid_indices;
 
@@ -119,7 +116,7 @@ std::vector<FileTask> Notary::SignBatch(
     SignBatchWrapper_CPU(
         h_r.data(), h_s.data(),
         h_messages.data(),
-        h_privkey, h_ks.data(),
+        Keys::GetPrivateKey(), h_ks.data(),
         num_valid,
         Notary::GetConfig().threads_per_block
     );
@@ -143,43 +140,34 @@ std::vector<FileTask> Notary::SignBatch(
 }
 
 std::vector<FileTask> Notary::VerifyBatch(
-    std::vector<FileTask>& tasks,
-    uint64_t* h_pubkey_x,
-    uint64_t* h_pubkey_y)
+    std::vector<FileTask>& tasks)
 {
-    std::vector<std::vector<uint8_t>> valid_inputs;
     std::vector<int> valid_indices;
 
-    // Step 1: Re-read all files on CPU
-    for (int i = 0; i < tasks.size(); i++)
+    // Step 1: Collect valid tasks — must have Success status and data
+    for (int i = 0; i < (int)tasks.size(); i++)
     {
-        if (tasks[i].status != FileTaskStatus::Success)
-            continue;
-
-        tasks[i].data = FileIO::ReadFile(tasks[i].filepath, Notary::GetConfig().max_file_size);
-        if (tasks[i].data.empty())
-        {
-            tasks[i].status = FileTaskStatus::FileReadError;
-            continue;
-        }
-
-        valid_inputs.push_back(tasks[i].data);
-        valid_indices.push_back(i);
+        if (tasks[i].status == FileTaskStatus::Success && !tasks[i].data.empty())
+            valid_indices.push_back(i);
     }
 
-    if (valid_inputs.empty())
+    if (valid_indices.empty())
         return tasks;
 
-    uint32_t num_valid = valid_inputs.size();
+    uint32_t num_valid = (uint32_t)valid_indices.size();
 
     // Step 2: Batch hash all valid files on GPU
+    std::vector<std::vector<uint8_t>> valid_inputs;
+    for (int idx : valid_indices)
+        valid_inputs.push_back(tasks[idx].data);
+
     std::vector<uint64_t> h_hashes(num_valid * 4, 0);
     SHA256BatchWrapper_CPU(valid_inputs, h_hashes.data(), num_valid, Notary::GetConfig().threads_per_block);
 
     // Step 3: Build flat arrays for verify
+    std::vector<uint64_t> h_messages(num_valid * 4, 0);
     std::vector<uint64_t> h_r(num_valid * 4, 0);
     std::vector<uint64_t> h_s(num_valid * 4, 0);
-    std::vector<uint64_t> h_messages(num_valid * 4, 0);
 
     for (uint32_t i = 0; i < num_valid; i++)
     {
@@ -188,10 +176,12 @@ std::vector<FileTask> Notary::VerifyBatch(
         h_messages[i * 4 + 1] = h_hashes[i * 4 + 1];
         h_messages[i * 4 + 2] = h_hashes[i * 4 + 2];
         h_messages[i * 4 + 3] = h_hashes[i * 4 + 3];
+
         h_r[i * 4 + 0] = tasks[task_idx].r[0];
         h_r[i * 4 + 1] = tasks[task_idx].r[1];
         h_r[i * 4 + 2] = tasks[task_idx].r[2];
         h_r[i * 4 + 3] = tasks[task_idx].r[3];
+
         h_s[i * 4 + 0] = tasks[task_idx].s[0];
         h_s[i * 4 + 1] = tasks[task_idx].s[1];
         h_s[i * 4 + 2] = tasks[task_idx].s[2];
@@ -204,11 +194,12 @@ std::vector<FileTask> Notary::VerifyBatch(
         h_results.data(),
         h_r.data(), h_s.data(),
         h_messages.data(),
-        h_pubkey_x, h_pubkey_y,
-        num_valid, 
-        Notary::GetConfig().threads_per_block);
+        Keys::GetPublicKeyX(), Keys::GetPublicKeyY(),
+        num_valid,
+        Notary::GetConfig().threads_per_block
+    );
 
-    // Copy results into tasks
+    // Step 5: Copy results into tasks
     for (uint32_t i = 0; i < num_valid; i++)
     {
         int task_idx = valid_indices[i];

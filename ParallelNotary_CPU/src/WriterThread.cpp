@@ -34,7 +34,15 @@ void WriterThread::run()
             std::string filename = fs::path(task.filepath).filename().string();
             std::string output_path = output_dir + "/" + filename + ".signed";
 
-            bool ok = FileIO::WriteFile(output_path, task.data);
+            // Build signed file: [r: 32 bytes][s: 32 bytes][original data]
+            std::vector<uint8_t> signed_data;
+            signed_data.resize(32 + 32 + task.data.size());
+
+            std::memcpy(signed_data.data(), task.r, 32);
+            std::memcpy(signed_data.data() + 32, task.s, 32);
+            std::memcpy(signed_data.data() + 64, task.data.data(), task.data.size());
+
+            bool ok = FileIO::WriteFile(output_path, signed_data);
             if (!ok)
                 task.status = FileTaskStatus::FileReadError;
         }

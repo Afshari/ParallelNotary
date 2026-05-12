@@ -16,6 +16,7 @@ struct Config
     // Paths
     std::string test_data_dir;
     std::string output_dir;
+    std::string input_dir;
 
     // Load config from json file
     // Throws std::runtime_error if file not found or invalid
