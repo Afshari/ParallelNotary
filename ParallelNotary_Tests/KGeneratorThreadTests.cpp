@@ -2,7 +2,7 @@
 #include <filesystem>
 #include <array>
 #include "KGeneratorThread.h"
-#include "ReaderThread.h"
+#include "SigningReaderThread.h"
 #include "ThreadSafeQueue.h"
 #include "Notary.h"
 #include "Config.h"
@@ -40,7 +40,7 @@ TEST_F(KGeneratorThreadTest, SingleFile_KIsNonZero)
     ThreadSafeQueue<std::vector<FileTask>> input_queue;
     ThreadSafeQueue<std::vector<FileTask>> output_queue;
 
-    ReaderThread reader({ path }, input_queue);
+    SigningReaderThread reader({ path }, input_queue);
     reader.run();
 
     KGeneratorThread kgen(input_queue, output_queue);
@@ -73,7 +73,7 @@ TEST_F(KGeneratorThreadTest, MultipleFiles_AllGetUniqueK)
     ThreadSafeQueue<std::vector<FileTask>> input_queue;
     ThreadSafeQueue<std::vector<FileTask>> output_queue;
 
-    ReaderThread reader(paths, input_queue);
+    SigningReaderThread reader(paths, input_queue);
     reader.run();
 
     KGeneratorThread kgen(input_queue, output_queue);
@@ -102,7 +102,7 @@ TEST_F(KGeneratorThreadTest, FileReadError_KStaysZero)
     ThreadSafeQueue<std::vector<FileTask>> input_queue;
     ThreadSafeQueue<std::vector<FileTask>> output_queue;
 
-    ReaderThread reader(paths, input_queue);
+    SigningReaderThread reader(paths, input_queue);
     reader.run();
 
     KGeneratorThread kgen(input_queue, output_queue);
@@ -133,7 +133,7 @@ TEST_F(KGeneratorThreadTest, MultipleBatches_AllGetK)
     ThreadSafeQueue<std::vector<FileTask>> input_queue;
     ThreadSafeQueue<std::vector<FileTask>> output_queue;
 
-    ReaderThread reader(paths, input_queue);
+    SigningReaderThread reader(paths, input_queue);
     reader.run();
 
     KGeneratorThread kgen(input_queue, output_queue);
@@ -166,7 +166,7 @@ TEST_F(KGeneratorThreadTest, TwoRuns_ProduceDifferentK)
     // First run
     ThreadSafeQueue<std::vector<FileTask>> input_queue1;
     ThreadSafeQueue<std::vector<FileTask>> output_queue1;
-    ReaderThread reader1({ path }, input_queue1);
+    SigningReaderThread reader1({ path }, input_queue1);
     reader1.run();
     KGeneratorThread kgen1(input_queue1, output_queue1);
     kgen1.run();
@@ -177,7 +177,7 @@ TEST_F(KGeneratorThreadTest, TwoRuns_ProduceDifferentK)
     // Second run
     ThreadSafeQueue<std::vector<FileTask>> input_queue2;
     ThreadSafeQueue<std::vector<FileTask>> output_queue2;
-    ReaderThread reader2({ path }, input_queue2);
+    SigningReaderThread reader2({ path }, input_queue2);
     reader2.run();
     KGeneratorThread kgen2(input_queue2, output_queue2);
     kgen2.run();

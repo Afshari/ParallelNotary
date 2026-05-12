@@ -3,10 +3,10 @@
 #include "FileTask.h"
 #include "ThreadSafeQueue.h"
 
-class WriterThread
+class SigningWriterThread
 {
 public:
-    WriterThread(
+    SigningWriterThread(
         ThreadSafeQueue<std::vector<FileTask>>& input_queue
     );
 

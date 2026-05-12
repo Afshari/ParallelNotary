@@ -6,7 +6,7 @@
 #include "Config.h"
 #include "Keys.h"
 #include "Notary.h"
-#include "Pipeline.h"
+#include "SigningPipeline.h"
 
 namespace fs = std::filesystem;
 
@@ -64,7 +64,7 @@ int main(int argc, char* argv[])
     // Step 4: Run pipeline
     try
     {
-        Pipeline pipeline(filepaths);
+        SigningPipeline pipeline(filepaths);
         pipeline.Run();
     }
     catch (const std::exception& e)

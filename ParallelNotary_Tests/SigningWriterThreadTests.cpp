@@ -1,8 +1,8 @@
 #include "pch.h"
 #include <filesystem>
 #include <fstream>
-#include "WriterThread.h"
-#include "ReaderThread.h"
+#include "SigningWriterThread.h"
+#include "SigningReaderThread.h"
 #include "KGeneratorThread.h"
 #include "HasherSignerThread.h"
 #include "ThreadSafeQueue.h"
@@ -14,7 +14,7 @@
 
 namespace fs = std::filesystem;
 
-class WriterThreadTest : public ::testing::Test
+class SigningWriterThreadTest : public ::testing::Test
 {
 protected:
     fs::path temp_dir;
@@ -44,7 +44,7 @@ protected:
 };
 
 // Test 1: Single signed file gets written to output dir
-TEST_F(WriterThreadTest, SingleFile_WrittenToDisk)
+TEST_F(SigningWriterThreadTest, SingleFile_WrittenToDisk)
 {
     auto path = CreateTempFile(temp_dir, "file1.txt", "hello world");
 
@@ -54,14 +54,14 @@ TEST_F(WriterThreadTest, SingleFile_WrittenToDisk)
 
     RunPipeline({ path }, input_queue, kgen_queue, signer_queue);
 
-    WriterThread writer(signer_queue);
+    SigningWriterThread writer(signer_queue);
     writer.run();
 
     EXPECT_TRUE(fs::exists(output_dir / "file1.txt.signed"));
 }
 
 // Test 2: Multiple files — all written to output dir
-TEST_F(WriterThreadTest, MultipleFiles_AllWrittenToDisk)
+TEST_F(SigningWriterThreadTest, MultipleFiles_AllWrittenToDisk)
 {
     std::vector<std::string> paths;
     for (int i = 0; i < 5; i++)
@@ -73,7 +73,7 @@ TEST_F(WriterThreadTest, MultipleFiles_AllWrittenToDisk)
 
     RunPipeline(paths, input_queue, kgen_queue, signer_queue);
 
-    WriterThread writer(signer_queue);
+    SigningWriterThread writer(signer_queue);
     writer.run();
 
     for (int i = 0; i < 5; i++)
@@ -84,7 +84,7 @@ TEST_F(WriterThreadTest, MultipleFiles_AllWrittenToDisk)
 }
 
 // Test 3: File with FileReadError is not written to disk
-TEST_F(WriterThreadTest, FileReadError_NotWrittenToDisk)
+TEST_F(SigningWriterThreadTest, FileReadError_NotWrittenToDisk)
 {
     std::vector<std::string> paths = { (temp_dir / "doesnotexist.txt").string() };
 
@@ -94,14 +94,14 @@ TEST_F(WriterThreadTest, FileReadError_NotWrittenToDisk)
 
     RunPipeline(paths, input_queue, kgen_queue, signer_queue);
 
-    WriterThread writer(signer_queue);
+    SigningWriterThread writer(signer_queue);
     writer.run();
 
     EXPECT_FALSE(fs::exists(output_dir / "doesnotexist.txt.signed"));
 }
 
 // Test 4: Output directory is created if it doesn't exist
-TEST_F(WriterThreadTest, OutputDir_CreatedIfNotExists)
+TEST_F(SigningWriterThreadTest, OutputDir_CreatedIfNotExists)
 {
     fs::path new_output_dir = fs::temp_directory_path() / "WriterThreadTests_new_output";
     fs::remove_all(new_output_dir);
@@ -120,7 +120,7 @@ TEST_F(WriterThreadTest, OutputDir_CreatedIfNotExists)
 
     RunPipeline({ path }, input_queue, kgen_queue, signer_queue);
 
-    WriterThread writer(signer_queue);
+    SigningWriterThread writer(signer_queue);
     writer.run();
 
     EXPECT_TRUE(fs::exists(new_output_dir));
@@ -130,7 +130,7 @@ TEST_F(WriterThreadTest, OutputDir_CreatedIfNotExists)
 }
 
 // Test 5: Written file is not empty
-TEST_F(WriterThreadTest, WrittenFile_IsNotEmpty)
+TEST_F(SigningWriterThreadTest, WrittenFile_IsNotEmpty)
 {
     auto path = CreateTempFile(temp_dir, "file1.txt", "hello world");
 
@@ -140,7 +140,7 @@ TEST_F(WriterThreadTest, WrittenFile_IsNotEmpty)
 
     RunPipeline({ path }, input_queue, kgen_queue, signer_queue);
 
-    WriterThread writer(signer_queue);
+    SigningWriterThread writer(signer_queue);
     writer.run();
 
     fs::path expected = output_dir / "file1.txt.signed";
@@ -149,7 +149,7 @@ TEST_F(WriterThreadTest, WrittenFile_IsNotEmpty)
 }
 
 // Test 6: Written file has correct format [r:32][s:32][data]
-TEST_F(WriterThreadTest, WrittenFile_HasCorrectFormat)
+TEST_F(SigningWriterThreadTest, WrittenFile_HasCorrectFormat)
 {
     std::string content = "hello world";
     auto path = CreateTempFile(temp_dir, "file1.txt", content);
@@ -160,7 +160,7 @@ TEST_F(WriterThreadTest, WrittenFile_HasCorrectFormat)
 
     RunPipeline({ path }, input_queue, kgen_queue, signer_queue);
 
-    WriterThread writer(signer_queue);
+    SigningWriterThread writer(signer_queue);
     writer.run();
 
     fs::path output = output_dir / "file1.txt.signed";

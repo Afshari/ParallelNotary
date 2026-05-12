@@ -1,6 +1,6 @@
 #include "pch.h"
 #include <filesystem>
-#include "Pipeline.h"
+#include "SigningPipeline.h"
 #include "Notary.h"
 #include "Keys.h"
 #include "Config.h"
@@ -8,7 +8,7 @@
 
 namespace fs = std::filesystem;
 
-class PipelineTest : public ::testing::Test
+class SigningPipelineTest : public ::testing::Test
 {
 protected:
     fs::path temp_dir;
@@ -38,24 +38,24 @@ protected:
 };
 
 // Test 1: Single file — signed output exists
-TEST_F(PipelineTest, SingleFile_OutputExists)
+TEST_F(SigningPipelineTest, SingleFile_OutputExists)
 {
     auto path = CreateTempFile(temp_dir, "file1.txt", "hello world");
 
-    Pipeline pipeline({ path });
+    SigningPipeline pipeline({ path });
     pipeline.Run();
 
     EXPECT_TRUE(fs::exists(output_dir / "file1.txt.signed"));
 }
 
 // Test 2: Multiple files — all signed outputs exist
-TEST_F(PipelineTest, MultipleFiles_AllOutputsExist)
+TEST_F(SigningPipelineTest, MultipleFiles_AllOutputsExist)
 {
     std::vector<std::string> paths;
     for (int i = 0; i < 5; i++)
         paths.push_back(CreateTempFile(temp_dir, "f" + std::to_string(i) + ".txt", "content"));
 
-    Pipeline pipeline(paths);
+    SigningPipeline pipeline(paths);
     pipeline.Run();
 
     for (int i = 0; i < 5; i++)
@@ -63,18 +63,18 @@ TEST_F(PipelineTest, MultipleFiles_AllOutputsExist)
 }
 
 // Test 3: File that doesn't exist — no output, pipeline completes cleanly
-TEST_F(PipelineTest, MissingFile_PipelineCompletesCleanly)
+TEST_F(SigningPipelineTest, MissingFile_PipelineCompletesCleanly)
 {
     std::vector<std::string> paths = { (temp_dir / "doesnotexist.txt").string() };
 
-    Pipeline pipeline(paths);
+    SigningPipeline pipeline(paths);
     pipeline.Run();
 
     EXPECT_FALSE(fs::exists(output_dir / "doesnotexist.txt.signed"));
 }
 
 // Test 4: Multiple batches — all outputs exist
-TEST_F(PipelineTest, MultipleBatches_AllOutputsExist)
+TEST_F(SigningPipelineTest, MultipleBatches_AllOutputsExist)
 {
     Config config = Config::Default();
     config.max_file_size = 1024;
@@ -86,7 +86,7 @@ TEST_F(PipelineTest, MultipleBatches_AllOutputsExist)
     for (int i = 0; i < 7; i++)
         paths.push_back(CreateTempFile(temp_dir, "f" + std::to_string(i) + ".txt", "data"));
 
-    Pipeline pipeline(paths);
+    SigningPipeline pipeline(paths);
     pipeline.Run();
 
     for (int i = 0; i < 7; i++)
@@ -94,9 +94,9 @@ TEST_F(PipelineTest, MultipleBatches_AllOutputsExist)
 }
 
 // Test 5: Empty file list — pipeline completes cleanly
-TEST_F(PipelineTest, EmptyFileList_PipelineCompletesCleanly)
+TEST_F(SigningPipelineTest, EmptyFileList_PipelineCompletesCleanly)
 {
-    Pipeline pipeline({});
+    SigningPipeline pipeline({});
     pipeline.Run();
 
     // Output dir should be empty
@@ -104,11 +104,11 @@ TEST_F(PipelineTest, EmptyFileList_PipelineCompletesCleanly)
 }
 
 // Test 6: Output files are not empty
-TEST_F(PipelineTest, OutputFiles_AreNotEmpty)
+TEST_F(SigningPipelineTest, OutputFiles_AreNotEmpty)
 {
     auto path = CreateTempFile(temp_dir, "file1.txt", "hello world");
 
-    Pipeline pipeline({ path });
+    SigningPipeline pipeline({ path });
     pipeline.Run();
 
     fs::path expected = output_dir / "file1.txt.signed";
@@ -117,13 +117,13 @@ TEST_F(PipelineTest, OutputFiles_AreNotEmpty)
 }
 
 // Test 7: Mixed valid and invalid files — valid ones get signed
-TEST_F(PipelineTest, MixedFiles_ValidOnesGetSigned)
+TEST_F(SigningPipelineTest, MixedFiles_ValidOnesGetSigned)
 {
     auto path1 = CreateTempFile(temp_dir, "file1.txt", "hello");
     auto path2 = (temp_dir / "doesnotexist.txt").string();
     auto path3 = CreateTempFile(temp_dir, "file3.txt", "world");
 
-    Pipeline pipeline({ path1, path2, path3 });
+    SigningPipeline pipeline({ path1, path2, path3 });
     pipeline.Run();
 
     EXPECT_TRUE(fs::exists(output_dir / "file1.txt.signed"));

@@ -4,11 +4,11 @@
 #include "Config.h"
 #include "Notary.h"
 #include "TestHelpers.h"
-#include "ReaderThread.h"
+#include "SigningReaderThread.h"
 #include "ThreadSafeQueue.h"
 
 
-class ReaderThreadTest : public ::testing::Test
+class SigningReaderThreadTest : public ::testing::Test
 {
 protected:
     fs::path temp_dir;
@@ -31,12 +31,12 @@ protected:
 };
 
 // Test 1: Single file — one batch pushed, queue closes
-TEST_F(ReaderThreadTest, SingleFile_OneBatchPushed)
+TEST_F(SigningReaderThreadTest, SingleFile_OneBatchPushed)
 {
     auto path = CreateTempFile(temp_dir, "file1.txt", "hello");
 
     ThreadSafeQueue<std::vector<FileTask>> queue;
-    ReaderThread reader({ path }, queue);
+    SigningReaderThread reader({ path }, queue);
     reader.run();
 
     auto batch = queue.pop();
@@ -51,14 +51,14 @@ TEST_F(ReaderThreadTest, SingleFile_OneBatchPushed)
 }
 
 // Test 2: Multiple files fit in one batch
-TEST_F(ReaderThreadTest, MultipleFiles_FitInOneBatch)
+TEST_F(SigningReaderThreadTest, MultipleFiles_FitInOneBatch)
 {
     std::vector<std::string> paths;
     for (int i = 0; i < 5; i++)
         paths.push_back(CreateTempFile(temp_dir, "f" + std::to_string(i) + ".txt", "data" + std::to_string(i)));
 
     ThreadSafeQueue<std::vector<FileTask>> queue;
-    ReaderThread reader(paths, queue);
+    SigningReaderThread reader(paths, queue);
     reader.run();
 
     auto batch = queue.pop();
@@ -70,7 +70,7 @@ TEST_F(ReaderThreadTest, MultipleFiles_FitInOneBatch)
 }
 
 // Test 3: Files split into multiple batches
-TEST_F(ReaderThreadTest, FilesSpanMultipleBatches)
+TEST_F(SigningReaderThreadTest, FilesSpanMultipleBatches)
 {
     std::vector<std::string> paths;
     for (int i = 0; i < 7; i++)
@@ -82,7 +82,7 @@ TEST_F(ReaderThreadTest, FilesSpanMultipleBatches)
     Notary::SetConfig(config);
 
     ThreadSafeQueue<std::vector<FileTask>> queue;
-    ReaderThread reader(paths, queue);
+    SigningReaderThread reader(paths, queue);
     reader.run();
 
     auto batch1 = queue.pop();
@@ -102,12 +102,12 @@ TEST_F(ReaderThreadTest, FilesSpanMultipleBatches)
 }
 
 // Test 4: File that doesn't exist gets FileReadError status
-TEST_F(ReaderThreadTest, NonExistentFile_GetsFileReadError)
+TEST_F(SigningReaderThreadTest, NonExistentFile_GetsFileReadError)
 {
     std::vector<std::string> paths = { (temp_dir / "doesnotexist.txt").string() };
 
     ThreadSafeQueue<std::vector<FileTask>> queue;
-    ReaderThread reader(paths, queue);
+    SigningReaderThread reader(paths, queue);
     reader.run();
 
     auto batch = queue.pop();
@@ -118,7 +118,7 @@ TEST_F(ReaderThreadTest, NonExistentFile_GetsFileReadError)
 }
 
 // Test 5: File exceeding max_file_size gets FileReadError status
-TEST_F(ReaderThreadTest, OversizedFile_GetsFileReadError)
+TEST_F(SigningReaderThreadTest, OversizedFile_GetsFileReadError)
 {
     auto path = CreateTempFile(temp_dir, "big.txt", "this is too long");
 
@@ -128,7 +128,7 @@ TEST_F(ReaderThreadTest, OversizedFile_GetsFileReadError)
     Notary::SetConfig(config);
 
     ThreadSafeQueue<std::vector<FileTask>> queue;
-    ReaderThread reader({ path }, queue);
+    SigningReaderThread reader({ path }, queue);
     reader.run();
 
     auto batch = queue.pop();
@@ -138,10 +138,10 @@ TEST_F(ReaderThreadTest, OversizedFile_GetsFileReadError)
 }
 
 // Test 6: Empty file list — queue closes immediately
-TEST_F(ReaderThreadTest, EmptyFileList_QueueClosesImmediately)
+TEST_F(SigningReaderThreadTest, EmptyFileList_QueueClosesImmediately)
 {
     ThreadSafeQueue<std::vector<FileTask>> queue;
-    ReaderThread reader({}, queue);
+    SigningReaderThread reader({}, queue);
     reader.run();
 
     auto batch = queue.pop();
@@ -149,14 +149,14 @@ TEST_F(ReaderThreadTest, EmptyFileList_QueueClosesImmediately)
 }
 
 // Test 7: File count exactly equals batch size — one full batch, no leftover
-TEST_F(ReaderThreadTest, ExactBatchSize_OneFullBatch)
+TEST_F(SigningReaderThreadTest, ExactBatchSize_OneFullBatch)
 {
     std::vector<std::string> paths;
     for (int i = 0; i < 4; i++)
         paths.push_back(CreateTempFile(temp_dir, "f" + std::to_string(i) + ".txt", "hi"));
 
     ThreadSafeQueue<std::vector<FileTask>> queue;
-    ReaderThread reader(paths, queue);
+    SigningReaderThread reader(paths, queue);
     reader.run();
 
     auto batch = queue.pop();

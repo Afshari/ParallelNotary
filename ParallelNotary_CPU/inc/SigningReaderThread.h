@@ -4,10 +4,10 @@
 #include "FileTask.h"
 #include "ThreadSafeQueue.h"
 
-class ReaderThread
+class SigningReaderThread
 {
 public:
-    ReaderThread(
+    SigningReaderThread(
         std::vector<std::string> filepaths,
         ThreadSafeQueue<std::vector<FileTask>>& output_queue
     );

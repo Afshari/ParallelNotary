@@ -2,7 +2,7 @@
 #include <string>
 #include <filesystem>
 #include <fstream>
-#include "ReaderThread.h"
+#include "SigningReaderThread.h"
 #include "KGeneratorThread.h"
 #include "HasherSignerThread.h"
 #include "ThreadSafeQueue.h"
@@ -35,7 +35,7 @@ static void RunPipeline(
     ThreadSafeQueue<std::vector<FileTask>>& kgen_queue,
     ThreadSafeQueue<std::vector<FileTask>>& output_queue)
 {
-    ReaderThread reader(paths, input_queue);
+    SigningReaderThread reader(paths, input_queue);
     reader.run();
 
     KGeneratorThread kgen(input_queue, kgen_queue);

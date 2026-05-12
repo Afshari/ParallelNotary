@@ -4,15 +4,15 @@
 #include <thread>
 #include "ThreadSafeQueue.h"
 #include "FileTask.h"
-#include "ReaderThread.h"
+#include "SigningReaderThread.h"
 #include "KGeneratorThread.h"
 #include "HasherSignerThread.h"
-#include "WriterThread.h"
+#include "SigningWriterThread.h"
 
-class Pipeline
+class SigningPipeline
 {
 public:
-    Pipeline(const std::vector<std::string>& filepaths);
+    SigningPipeline(const std::vector<std::string>& filepaths);
 
     void Run();
 

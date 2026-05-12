@@ -2,7 +2,7 @@
 #include <filesystem>
 #include "HasherSignerThread.h"
 #include "KGeneratorThread.h"
-#include "ReaderThread.h"
+#include "SigningReaderThread.h"
 #include "ThreadSafeQueue.h"
 #include "Notary.h"
 #include "Keys.h"

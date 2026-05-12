@@ -1,18 +1,18 @@
-#include "WriterThread.h"
+#include "SigningWriterThread.h"
 #include "FileIO.h"
 #include "Notary.h"
 #include <filesystem>
 
 namespace fs = std::filesystem;
 
-WriterThread::WriterThread(
+SigningWriterThread::SigningWriterThread(
     ThreadSafeQueue<std::vector<FileTask>>& input_queue
 )
     : m_input_queue(input_queue)
 {
 }
 
-void WriterThread::run()
+void SigningWriterThread::run()
 {
     const auto& config = Notary::GetConfig();
     std::string output_dir = config.output_dir;

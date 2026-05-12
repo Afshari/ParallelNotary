@@ -129,10 +129,10 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="PipelineTests.cpp" />
-    <ClCompile Include="ReaderThreadTests.cpp" />
+    <ClCompile Include="SigningReaderThreadTests.cpp" />
     <ClCompile Include="SHA256Tests.cpp" />
     <ClCompile Include="SignStepsTests.cpp" />
-    <ClCompile Include="WriterThreadTests.cpp" />
+    <ClCompile Include="SigningWriterThreadTests.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ParallelNotary\ParallelNotary.vcxproj">

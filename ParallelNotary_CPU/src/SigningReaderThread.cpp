@@ -1,8 +1,8 @@
-#include "ReaderThread.h"
+#include "SigningReaderThread.h"
 #include "FileIO.h"
 #include "Notary.h"
 
-ReaderThread::ReaderThread(
+SigningReaderThread::SigningReaderThread(
     std::vector<std::string> filepaths,
     ThreadSafeQueue<std::vector<FileTask>>& output_queue
 )
@@ -11,7 +11,7 @@ ReaderThread::ReaderThread(
 {
 }
 
-void ReaderThread::run()
+void SigningReaderThread::run()
 {
     const auto& config = Notary::GetConfig();
     int batch_size = config.batch_size;
