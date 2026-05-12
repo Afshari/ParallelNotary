@@ -21,6 +21,7 @@
   <ItemGroup>
     <ClCompile Include="src\FileIO.cpp" />
     <ClCompile Include="src\HasherSignerThread.cpp" />
+    <ClCompile Include="src\HasherVerifierThread.cpp" />
     <ClCompile Include="src\Keys.cpp" />
     <ClCompile Include="src\KGeneratorThread.cpp" />
     <ClCompile Include="src\Notary.cpp" />
@@ -28,6 +29,9 @@
     <ClCompile Include="src\SigningPipeline.cpp" />
     <ClCompile Include="src\SigningReaderThread.cpp" />
     <ClCompile Include="src\SigningWriterThread.cpp" />
+    <ClCompile Include="src\VerifyPipeline.cpp" />
+    <ClCompile Include="src\VerifyReaderThread.cpp" />
+    <ClCompile Include="src\VerifyWriterThread.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ParallelNotary_GPU\ParallelNotary_GPU.vcxproj">
@@ -39,6 +43,7 @@
     <ClInclude Include="inc\FileIO.h" />
     <ClInclude Include="inc\FileTask.h" />
     <ClInclude Include="inc\HasherSignerThread.h" />
+    <ClInclude Include="inc\HasherVerifierThread.h" />
     <ClInclude Include="inc\Keys.h" />
     <ClInclude Include="inc\KGeneratorThread.h" />
     <ClInclude Include="inc\Notary.h" />
@@ -46,6 +51,9 @@
     <ClInclude Include="inc\SigningReaderThread.h" />
     <ClInclude Include="inc\ThreadSafeQueue.h" />
     <ClInclude Include="inc\SigningWriterThread.h" />
+    <ClInclude Include="inc\VerifyPipeline.h" />
+    <ClInclude Include="inc\VerifyReaderThread.h" />
+    <ClInclude Include="inc\VerifyWriterThread.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>

@@ -40,6 +40,16 @@
     <ClCompile Include="src\SigningPipeline.cpp">
       <Filter>src</Filter>
     </ClCompile>
+    <ClCompile Include="src\VerifyReaderThread.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HasherVerifierThread.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\VerifyWriterThread.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\VerifyPipeline.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="inc\FileIO.h">
@@ -75,5 +85,15 @@
     <ClInclude Include="inc\SigningPipeline.h">
       <Filter>inc</Filter>
     </ClInclude>
+    <ClInclude Include="inc\HasherVerifierThread.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\VerifyReaderThread.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\VerifyWriterThread.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\VerifyPipeline.h" />
   </ItemGroup>
 </Project>
