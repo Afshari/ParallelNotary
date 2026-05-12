@@ -22,6 +22,7 @@
     <ClCompile Include="src\FileIO.cpp" />
     <ClCompile Include="src\Notary.cpp" />
     <ClCompile Include="src\Config.cpp" />
+    <ClCompile Include="src\ReaderThread.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ParallelNotary_GPU\ParallelNotary_GPU.vcxproj">
@@ -33,6 +34,8 @@
     <ClInclude Include="inc\FileIO.h" />
     <ClInclude Include="inc\FileTask.h" />
     <ClInclude Include="inc\Notary.h" />
+    <ClInclude Include="inc\ReaderThread.h" />
+    <ClInclude Include="inc\ThreadSafeQueue.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>

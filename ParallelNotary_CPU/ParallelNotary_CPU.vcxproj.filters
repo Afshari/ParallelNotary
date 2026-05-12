@@ -22,6 +22,9 @@
     <ClCompile Include="src\Config.cpp">
       <Filter>src</Filter>
     </ClCompile>
+    <ClCompile Include="src\ReaderThread.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="inc\FileIO.h">
@@ -34,6 +37,12 @@
       <Filter>inc</Filter>
     </ClInclude>
     <ClInclude Include="inc\Config.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\ReaderThread.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\ThreadSafeQueue.h">
       <Filter>inc</Filter>
     </ClInclude>
   </ItemGroup>
