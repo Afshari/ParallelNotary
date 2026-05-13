@@ -7,6 +7,9 @@
 *.VC.db
 *.VC.opendb
 
+# Data
+input/*
+
 # Build output
 x64/
 x86/

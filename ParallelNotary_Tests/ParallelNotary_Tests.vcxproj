@@ -102,7 +102,7 @@
       <SubSystem>Console</SubSystem>
       <OptimizeReferences>true</OptimizeReferences>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
-      <AdditionalLibraryDirectories>$(BOOST_ROOT)\lib64-msvc-14.3;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(CUDA_PATH)\lib\x64;$(BOOST_ROOT)\lib64-msvc-14.3;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>cudart.lib;libboost_json-vc143-mt-x64-1_91.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
@@ -111,6 +111,10 @@
     <ClCompile Include="ComputePublicKeyTests.cpp" />
     <ClCompile Include="ECDSATests.cpp" />
     <ClCompile Include="FileIOTests.cpp" />
+    <ClCompile Include="HasherSignerThreadTests.cpp" />
+    <ClCompile Include="HasherVerifierThreadTests.cpp" />
+    <ClCompile Include="KeysTests.cpp" />
+    <ClCompile Include="KGeneratorThreadTests.cpp" />
     <ClCompile Include="ModInvNTests.cpp" />
     <ClCompile Include="ModInvTests.cpp" />
     <ClCompile Include="ModMultNTests.cpp" />
@@ -124,9 +128,16 @@
     <ClCompile Include="NotaryTests.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="SigningPipelineTests.cpp" />
+    <ClCompile Include="SigningReaderThreadTests.cpp" />
     <ClCompile Include="SHA256Tests.cpp" />
     <ClCompile Include="SignStepsTests.cpp" />
+    <ClCompile Include="SigningWriterThreadTests.cpp" />
+    <ClCompile Include="VerifyPipelineTests.cpp" />
+    <ClCompile Include="VerifyReaderThreadTests.cpp" />
+    <ClCompile Include="VerifyWriterThreadTests.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ParallelNotary\ParallelNotary.vcxproj">

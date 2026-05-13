@@ -1029,7 +1029,6 @@ __global__ void SignBatchWrapper(
     cgbn_mem_t<256>* k,
     uint32_t num_files)
 {
-    // Each instance handles one file
     uint32_t instance = (blockIdx.x * blockDim.x + threadIdx.x) / TPI;
     if (instance >= num_files)
         return;
@@ -1040,7 +1039,7 @@ __global__ void SignBatchWrapper(
 
     cgbn_load(env, MSG, &messages[instance]);
     cgbn_load(env, PRIVKEY, privkey);
-    cgbn_load(env, K, k);
+    cgbn_load(env, K, &k[instance]);  // per-file k
     LoadP(env, P);
     LoadN(env, N);
 
@@ -1070,14 +1069,12 @@ void SignBatchWrapper_CPU(
     cudaMalloc(&d_s, num_files * sizeof(cgbn_mem_t<256>));
     cudaMalloc(&d_messages, num_files * sizeof(cgbn_mem_t<256>));
     cudaMalloc(&d_privkey, sizeof(cgbn_mem_t<256>));
-    cudaMalloc(&d_k, sizeof(cgbn_mem_t<256>));
+    cudaMalloc(&d_k, num_files * sizeof(cgbn_mem_t<256>));  // per-file k
 
-    // Copy messages
     cudaMemcpy(d_messages, h_messages, num_files * sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
     cudaMemcpy(d_privkey, h_privkey, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
-    cudaMemcpy(d_k, h_k, sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_k, h_k, num_files * sizeof(cgbn_mem_t<256>), cudaMemcpyHostToDevice);  // per-file k
 
-    // Launch: num_files instances, TPI threads each
     int total_threads = num_files * TPI;
     int blocks = (total_threads + threads_per_block - 1) / threads_per_block;
 

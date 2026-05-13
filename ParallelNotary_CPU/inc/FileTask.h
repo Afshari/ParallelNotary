@@ -21,6 +21,9 @@ struct FileTask
     // File data
     std::vector<uint8_t> data;
 
+    // Random k for signing
+    uint64_t k[4] = { 0, 0, 0, 0 };
+
     // Hash output
     uint64_t hash[4] = { 0, 0, 0, 0 };
 

@@ -22,6 +22,34 @@
     <ClCompile Include="src\Config.cpp">
       <Filter>src</Filter>
     </ClCompile>
+    <ClCompile Include="src\SigningReaderThread.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HasherSignerThread.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SigningWriterThread.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\KGeneratorThread.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Keys.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SigningPipeline.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\VerifyReaderThread.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HasherVerifierThread.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\VerifyWriterThread.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\VerifyPipeline.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="inc\FileIO.h">
@@ -36,5 +64,36 @@
     <ClInclude Include="inc\Config.h">
       <Filter>inc</Filter>
     </ClInclude>
+    <ClInclude Include="inc\SigningReaderThread.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\ThreadSafeQueue.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HasherSignerThread.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\SigningWriterThread.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\KGeneratorThread.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\Keys.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\SigningPipeline.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HasherVerifierThread.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\VerifyReaderThread.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\VerifyWriterThread.h">
+      <Filter>inc</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\VerifyPipeline.h" />
   </ItemGroup>
 </Project>
