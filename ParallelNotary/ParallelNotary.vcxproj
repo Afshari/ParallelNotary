@@ -92,6 +92,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="src\AppRunner.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ParallelNotary_CPU\ParallelNotary_CPU.vcxproj">
@@ -100,6 +101,9 @@
     <ProjectReference Include="..\ParallelNotary_GPU\ParallelNotary_GPU.vcxproj">
       <Project>{26c7a2fe-5130-867c-2aff-3130133bc932}</Project>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="inc\AppRunner.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

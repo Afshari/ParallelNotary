@@ -9,6 +9,7 @@
 
 # Data
 input/*
+output/*
 
 # Build output
 x64/
