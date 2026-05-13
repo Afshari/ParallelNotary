@@ -108,6 +108,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="CGBNTests.cpp" />
+    <ClCompile Include="CLParserTests.cpp" />
     <ClCompile Include="ComputePublicKeyTests.cpp" />
     <ClCompile Include="ECDSATests.cpp" />
     <ClCompile Include="FileIOTests.cpp" />

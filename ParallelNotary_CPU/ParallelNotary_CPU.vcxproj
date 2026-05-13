@@ -19,6 +19,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="src\CLParser.cpp" />
     <ClCompile Include="src\FileIO.cpp" />
     <ClCompile Include="src\HasherSignerThread.cpp" />
     <ClCompile Include="src\HasherVerifierThread.cpp" />
@@ -39,6 +40,7 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="inc\CLParser.h" />
     <ClInclude Include="inc\Config.h" />
     <ClInclude Include="inc\FileIO.h" />
     <ClInclude Include="inc\FileTask.h" />

@@ -4,23 +4,15 @@
     <Filter Include="src">
       <UniqueIdentifier>{3e32fa86-8ce8-4ccd-badc-485ba83cbb8f}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\cpu">
-      <UniqueIdentifier>{d16e3497-cf9b-4a2b-8056-ea1b5613b0e1}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\gpu">
-      <UniqueIdentifier>{1ff158f4-273c-4a51-b531-98b1aa8bd671}</UniqueIdentifier>
-    </Filter>
     <Filter Include="inc">
       <UniqueIdentifier>{40375ea8-868a-4528-ac80-f2a92140acb8}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="inc\gpu">
-      <UniqueIdentifier>{cbffd8ca-a299-4548-9758-10675e30fa1c}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="inc\cpu">
-      <UniqueIdentifier>{bec1b704-9c37-4853-a236-b6fdcf06ab49}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="src\AppRunner.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="inc\AppRunner.h" />
   </ItemGroup>
 </Project>
