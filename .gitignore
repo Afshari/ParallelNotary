@@ -18,9 +18,13 @@ ParallelNotary_Bench/**/__pycache__/
 ParallelNotary_Bench/**/*.pyc
 ParallelNotary_Bench/**/*.pyo
 
+# Benchmark
+ParallelNotary_Bench/.coverage
+ParallelNotary_Bench/*.csv
 # Benchmark staging folders
 staging/
 signed_staging/
+
 
 # Build output
 x64/

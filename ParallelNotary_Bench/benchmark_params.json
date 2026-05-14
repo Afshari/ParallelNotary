@@ -1,7 +1,7 @@
 {
   "file_sizes_kb": [1],
-  "file_counts": [1000, 5000, 10000, 20000, 100000],
-  "batch_sizes": [200, 300, 500],
+  "file_counts": [4000],
+  "batch_sizes": [500],
   "threads_per_block": [32],
   "exe_path": "../x64/Release/ParallelNotary.exe",
   "config_path": "../config.json",

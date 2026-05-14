@@ -23,7 +23,7 @@ class ConfigManager:
         """Restore config to the state before benchmarking."""
         if self._original is not None:
             with open(self.config_path, "w") as f:
-                f.write(self._original)
+                json.dump(json.loads(self._original), f, indent=4)
             self._original = None
 
     def set_max_file_size(self, value: int):
