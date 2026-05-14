@@ -11,6 +11,17 @@
 input/*
 output/*
 
+# Python
+ParallelNotary_Bench/.venv/
+ParallelNotary_Bench/__pycache__/
+ParallelNotary_Bench/**/__pycache__/
+ParallelNotary_Bench/**/*.pyc
+ParallelNotary_Bench/**/*.pyo
+
+# Benchmark staging folders
+staging/
+signed_staging/
+
 # Build output
 x64/
 x86/
