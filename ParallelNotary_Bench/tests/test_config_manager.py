@@ -44,14 +44,20 @@ def test_set_threads_per_block(manager):
     manager.set_threads_per_block(64)
     assert manager.load()["gpu"]["threads_per_block"] == 64
 
-def test_set_input_dir(manager):
-    manager.set_input_dir("new_input")
+def test_set_input_dir(tmp_path):
+    config_path = tmp_path / "config.json"
+    config_path.write_text('{"paths": {"input_dir": "input", "output_dir": "output", "test_data_dir": "test_data"}, "file": {"max_file_size": 1024}, "batch": {"batch_size": 5}, "gpu": {"threads_per_block": 32}}')
+    manager = ConfigManager(str(config_path))
+    manager.set_input_dir(str(tmp_path / "new_input"))
     assert manager.load()["paths"]["input_dir"] == "new_input"
 
-def test_set_output_dir(manager):
-    manager.set_output_dir("new_output")
+def test_set_output_dir(tmp_path):
+    config_path = tmp_path / "config.json"
+    config_path.write_text('{"paths": {"input_dir": "input", "output_dir": "output", "test_data_dir": "test_data"}, "file": {"max_file_size": 1024}, "batch": {"batch_size": 5}, "gpu": {"threads_per_block": 32}}')
+    manager = ConfigManager(str(config_path))
+    manager.set_output_dir(str(tmp_path / "new_output"))
     assert manager.load()["paths"]["output_dir"] == "new_output"
-
+        
 def test_set_test_data_dir(manager):
     manager.set_test_data_dir("new_test_data")
     assert manager.load()["paths"]["test_data_dir"] == "new_test_data"
