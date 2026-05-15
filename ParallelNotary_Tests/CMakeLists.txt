@@ -12,6 +12,10 @@ set(CTEST_OUTPUT_ON_FAILURE ON)
 # Find CUDA Toolkit
 find_package(CUDAToolkit REQUIRED)
 
+# Find Boost (uses BOOST_ROOT environment variable)
+set(Boost_NO_WARN_NEW_VERSIONS 1)
+find_package(Boost 1.91 REQUIRED COMPONENTS json)
+link_directories(${Boost_LIBRARY_DIRS})
 
 # Fetch Google Test automatically
 include(FetchContent)
@@ -24,21 +28,61 @@ FetchContent_Declare(
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
-# Test executable
-add_executable(ParallelNotary_Tests
-    test.cpp
+# Test source files (pch.cpp excluded - CMake does not need it)
+set(TEST_SOURCES
+    CGBNTests.cpp
+    CLParserTests.cpp
+    ComputePublicKeyTests.cpp
+    ConfigTests.cpp
+    ECDSATests.cpp
+    FileIOTests.cpp
+    HasherSignerThreadTests.cpp
+    HasherVerifierThreadTests.cpp
+    KeysTests.cpp
+    KGeneratorThreadTests.cpp
+    ModInvNTests.cpp
+    ModInvTests.cpp
+    ModMultNTests.cpp
+    ModMultTests.cpp
+    ModNegNTests.cpp
+    ModNegTests.cpp
+    ModSqrTests.cpp
+    ModSubNTests.cpp
+    ModSubTests.cpp
+    NotaryBatchTests.cpp
+    NotaryTests.cpp
+    SHA256Tests.cpp
+    SigningPipelineTests.cpp
+    SigningReaderThreadTests.cpp
+    SigningWriterThreadTests.cpp
+    SignStepsTests.cpp
+    VerifyPipelineTests.cpp
+    VerifyReaderThreadTests.cpp
+    VerifyWriterThreadTests.cpp
 )
 
-# Include headers from ParallelNotary_GPU
+# Test executable
+add_executable(ParallelNotary_Tests ${TEST_SOURCES})
+
+# Include directories:
+#   - current source dir for pch.h and TestHelpers.h
+#   - main project, CPU, and GPU headers
 target_include_directories(ParallelNotary_Tests PRIVATE
+    ${CMAKE_SOURCE_DIR}
+    ${CMAKE_SOURCE_DIR}/../ParallelNotary/inc
+    ${CMAKE_SOURCE_DIR}/../ParallelNotary_CPU/inc
     ${CMAKE_SOURCE_DIR}/../ParallelNotary_GPU/inc
 )
 
-# Link against Google Test and the GPU static library
+# Link against Google Test, GPU static library, CUDA, and Boost.JSON
+# $<CONFIG> resolves to Debug or Release depending on build type
 target_link_libraries(ParallelNotary_Tests PRIVATE
     gtest_main
-    ${CMAKE_SOURCE_DIR}/../x64/Debug/ParallelNotary_GPU.lib
-	CUDA::cudart
+    ${CMAKE_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary.lib
+    ${CMAKE_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_CPU.lib
+    ${CMAKE_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_GPU.lib
+    CUDA::cudart
+    Boost::json
 )
 
 # Enable CTest integration
