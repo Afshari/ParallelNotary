@@ -92,7 +92,6 @@
     </CudaCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <CudaCompile Include="kernel.cu" />
     <CudaCompile Include="src\gpu\CGBNCheck.cu" />
     <CudaCompile Include="src\gpu\GPUMath.cu" />
   </ItemGroup>

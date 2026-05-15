@@ -1,0 +1,48 @@
+cmake_minimum_required(VERSION 3.20)
+project(ParallelNotary_GPU CUDA CXX)
+
+# C++20 and CUDA standards
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CUDA_STANDARD 17)
+set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+
+# CUDA architecture: sm_86 for RTX 3060 (Windows)
+# sm_75 for T4 (AWS g4dn), sm_80 for V100 (AWS p3)
+set(CMAKE_CUDA_ARCHITECTURES 86)
+
+# GPU source files (.cu files only - no kernel.cu, that has main())
+set(GPU_SOURCES
+    src/gpu/CGBNCheck.cu
+    src/gpu/GPUMath.cu
+)
+
+# Static library
+find_package(CUDAToolkit REQUIRED)
+add_library(ParallelNotary_GPU STATIC ${GPU_SOURCES})
+
+# No relocatable device code (matches VS setting)
+set_target_properties(ParallelNotary_GPU PROPERTIES
+    CUDA_SEPARABLE_COMPILATION OFF
+)
+
+# Include directories:
+#   - own inc/ folder (contains CGBN headers and GPU headers)
+#   - vcpkg include path (for GMP)
+target_include_directories(ParallelNotary_GPU PRIVATE
+    ${CMAKE_SOURCE_DIR}/inc
+    C:/vcpkg/installed/x64-windows/include
+)
+
+# Link GMP from vcpkg
+target_link_libraries(ParallelNotary_GPU PRIVATE
+    ${CMAKE_SOURCE_DIR}/../../../vcpkg/installed/x64-windows/lib/gmp.lib
+    CUDA::cudart_static
+)
+
+# Copy .lib to shared output directory after build
+add_custom_command(TARGET ParallelNotary_GPU POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+        $<TARGET_FILE:ParallelNotary_GPU>
+        ${CMAKE_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_GPU.lib
+)
