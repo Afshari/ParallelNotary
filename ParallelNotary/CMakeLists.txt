@@ -27,15 +27,15 @@ add_executable(ParallelNotary ${SOURCES})
 #   - CPU project headers
 #   - Boost root
 target_include_directories(ParallelNotary PRIVATE
-    ${CMAKE_SOURCE_DIR}/inc
-    ${CMAKE_SOURCE_DIR}/../ParallelNotary_CPU/inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/../ParallelNotary_CPU/inc
     ${Boost_INCLUDE_DIRS}
 )
 
 # Link against CPU lib, GPU lib, CUDA, and Boost.JSON
 target_link_libraries(ParallelNotary PRIVATE
-    ${CMAKE_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_CPU.lib
-    ${CMAKE_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_GPU.lib
+    ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_CPU.lib
+    ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_GPU.lib
     CUDA::cudart_static
     Boost::json
 )
@@ -44,5 +44,5 @@ target_link_libraries(ParallelNotary PRIVATE
 add_custom_command(TARGET ParallelNotary POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy
         $<TARGET_FILE:ParallelNotary>
-        ${CMAKE_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary.exe
+        ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary.exe
 )

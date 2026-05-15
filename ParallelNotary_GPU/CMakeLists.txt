@@ -11,6 +11,14 @@ set(CMAKE_CUDA_STANDARD_REQUIRED ON)
 # sm_75 for T4 (AWS g4dn), sm_80 for V100 (AWS p3)
 set(CMAKE_CUDA_ARCHITECTURES 86)
 
+if(NOT DEFINED VCPKG_ROOT)
+    if(DEFINED ENV{VCPKG_ROOT})
+        set(VCPKG_ROOT $ENV{VCPKG_ROOT})
+    else()
+        message(FATAL_ERROR "VCPKG_ROOT not set. Pass -DVCPKG_ROOT=... or set environment variable VCPKG_ROOT")
+    endif()
+endif()
+
 # GPU source files (.cu files only - no kernel.cu, that has main())
 set(GPU_SOURCES
     src/gpu/CGBNCheck.cu
@@ -30,13 +38,13 @@ set_target_properties(ParallelNotary_GPU PROPERTIES
 #   - own inc/ folder (contains CGBN headers and GPU headers)
 #   - vcpkg include path (for GMP)
 target_include_directories(ParallelNotary_GPU PRIVATE
-    ${CMAKE_SOURCE_DIR}/inc
-    C:/vcpkg/installed/x64-windows/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/inc
+    ${VCPKG_ROOT}/installed/x64-windows/include
 )
 
 # Link GMP from vcpkg
 target_link_libraries(ParallelNotary_GPU PRIVATE
-    ${CMAKE_SOURCE_DIR}/../../../vcpkg/installed/x64-windows/lib/gmp.lib
+    ${VCPKG_ROOT}/installed/x64-windows/lib/gmp.lib
     CUDA::cudart_static
 )
 
@@ -44,5 +52,5 @@ target_link_libraries(ParallelNotary_GPU PRIVATE
 add_custom_command(TARGET ParallelNotary_GPU POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy
         $<TARGET_FILE:ParallelNotary_GPU>
-        ${CMAKE_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_GPU.lib
+        ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_GPU.lib
 )

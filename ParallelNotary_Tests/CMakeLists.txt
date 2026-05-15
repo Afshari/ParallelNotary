@@ -68,19 +68,18 @@ add_executable(ParallelNotary_Tests ${TEST_SOURCES})
 #   - current source dir for pch.h and TestHelpers.h
 #   - main project, CPU, and GPU headers
 target_include_directories(ParallelNotary_Tests PRIVATE
-    ${CMAKE_SOURCE_DIR}
-    ${CMAKE_SOURCE_DIR}/../ParallelNotary/inc
-    ${CMAKE_SOURCE_DIR}/../ParallelNotary_CPU/inc
-    ${CMAKE_SOURCE_DIR}/../ParallelNotary_GPU/inc
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/../ParallelNotary/inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/../ParallelNotary_CPU/inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/../ParallelNotary_GPU/inc
 )
 
 # Link against Google Test, GPU static library, CUDA, and Boost.JSON
 # $<CONFIG> resolves to Debug or Release depending on build type
 target_link_libraries(ParallelNotary_Tests PRIVATE
     gtest_main
-    ${CMAKE_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary.lib
-    ${CMAKE_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_CPU.lib
-    ${CMAKE_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_GPU.lib
+    ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_CPU.lib
+    ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_GPU.lib
     CUDA::cudart
     Boost::json
 )
@@ -92,4 +91,10 @@ add_test(NAME ParallelNotary_Tests COMMAND ParallelNotary_Tests)
 
 set_tests_properties(ParallelNotary_Tests PROPERTIES
     ENVIRONMENT "PATH=${CUDAToolkit_BIN_DIR};$ENV{PATH}"
+)
+
+add_custom_command(TARGET ParallelNotary_Tests POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+        $<TARGET_FILE:ParallelNotary_Tests>
+        ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_Tests.exe
 )

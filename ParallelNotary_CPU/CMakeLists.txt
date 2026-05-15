@@ -36,8 +36,8 @@ add_library(ParallelNotary_CPU STATIC ${CPU_SOURCES})
 #   - GPU project headers (CPU depends on GPU types)
 #   - Boost root
 target_include_directories(ParallelNotary_CPU PRIVATE
-    ${CMAKE_SOURCE_DIR}/inc
-    ${CMAKE_SOURCE_DIR}/../ParallelNotary_GPU/inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/../ParallelNotary_GPU/inc
     ${Boost_INCLUDE_DIRS}
 )
 
@@ -49,5 +49,5 @@ target_link_libraries(ParallelNotary_CPU PRIVATE
 add_custom_command(TARGET ParallelNotary_CPU POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy
         $<TARGET_FILE:ParallelNotary_CPU>
-        ${CMAKE_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_CPU.lib
+        ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_CPU.lib
 )
