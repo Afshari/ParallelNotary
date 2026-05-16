@@ -15,7 +15,7 @@ if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
     set(CMAKE_CUDA_ARCHITECTURES 86)
 endif()
 
-# ─── VCPKG_ROOT ───────────────────────────────────────────────────────────────
+# VCPKG_ROOT
 # Priority:
 #   1. Passed via -DVCPKG_ROOT=...
 #   2. Environment variable VCPKG_ROOT
@@ -35,14 +35,14 @@ else()
     message(STATUS "VCPKG_ROOT set via CMake variable: ${VCPKG_ROOT}")
 endif()
 
-# ─── Shared output directory ──────────────────────────────────────────────────
+# Shared output directory
 # Matches Visual Studio: x64/Debug and x64/Release
 set(SHARED_OUTPUT_DIR ${CMAKE_SOURCE_DIR}/x64)
 file(MAKE_DIRECTORY ${SHARED_OUTPUT_DIR}/Debug)
 file(MAKE_DIRECTORY ${SHARED_OUTPUT_DIR}/Release)
 message(STATUS "Shared output directory: ${SHARED_OUTPUT_DIR}")
 
-# ─── Sub-projects ─────────────────────────────────────────────────────────────
+# Sub-projects
 add_subdirectory(ParallelNotary_GPU)
 add_subdirectory(ParallelNotary_CPU)
 add_subdirectory(ParallelNotary)
@@ -51,7 +51,7 @@ add_subdirectory(ParallelNotary_Tests)
 add_dependencies(ParallelNotary ParallelNotary_CPU ParallelNotary_GPU)
 add_dependencies(ParallelNotary_Tests ParallelNotary_CPU ParallelNotary_GPU)
 
-# ─── Copy config files to output directories ──────────────────────────────────
+# Copy config files to output directories
 # config.json and keys.json are needed at runtime alongside the executable
 foreach(CONFIG Debug Release)
     file(MAKE_DIRECTORY ${SHARED_OUTPUT_DIR}/${CONFIG})
