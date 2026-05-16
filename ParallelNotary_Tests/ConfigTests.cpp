@@ -4,7 +4,7 @@
 
 TEST(ConfigTests, LoadConfig_ValidFile)
 {
-    Config config = Config::Load("..\\..\\config.json");
+    Config config = Config::Load("../../config.json");
 
     EXPECT_EQ(config.max_file_size, 1024U);
     EXPECT_EQ(config.batch_size, 500U);

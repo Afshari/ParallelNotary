@@ -7,5 +7,32 @@
         "--cov-report=term-missing"
     ],
     "python.testing.unittestEnabled": false,
-    "python.testing.cwd": "${workspaceFolder}/ParallelNotary_Bench"
+    "python.testing.cwd": "${workspaceFolder}/ParallelNotary_Bench",
+    "files.exclude": {
+        "**/.vs": true,
+        "**/x64": true,
+        "**/build": true,
+        "**/staging": true,
+        "**/packages": true,
+        "**/input": true,
+        "**/output": true
+    },
+    "search.exclude": {
+        "**/.vs": true,
+        "**/x64": true,
+        "**/build": true,
+        "**/staging": true,
+        "**/packages": true,
+        "**/input": true,
+        "**/output": true
+    },
+    "files.watcherExclude": {
+        "**/.vs/**": true,
+        "**/x64/**": true,
+        "**/build/**": true,
+        "**/staging/**": true,
+        "**/packages/**": true,
+        "**/input/**": true,
+        "**/output/**": true
+    }
 }

@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "cpu\GPUMath.h"
+#include "cpu/GPUMath.h"
 
 
 // Test 1: Inverse of 1 should return 1
@@ -41,7 +41,7 @@ TEST(ModInvTests, InverseOfPMinusOne)
     EXPECT_EQ(h_r[3], 0xFFFFFFFFFFFFFFFFULL);
 }
 
-// Test 4: Inverse of 0 — no inverse exists, result should be 0
+// Test 4: Inverse of 0 ï¿½ no inverse exists, result should be 0
 TEST(ModInvTests, InverseOfZero)
 {
     uint64_t h_r[4] = { 0, 0, 0, 0 };

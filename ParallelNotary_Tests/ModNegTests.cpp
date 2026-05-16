@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "cpu\GPUMath.h"
+#include "cpu/GPUMath.h"
 
 TEST(ModNegTests, NegOfFiveThreeArg)
 {
@@ -66,7 +66,7 @@ TEST(ModNegTests, NegOfZeroInPlace)
 
     ModNegInPlaceWrapper_CPU(h_r);
 
-    // Same behaviour — returns P
+    // Same behaviour ï¿½ returns P
     EXPECT_EQ(h_r[0], 0xFFFFFFFEFFFFFC2FULL);
     EXPECT_EQ(h_r[1], 0xFFFFFFFFFFFFFFFFULL);
     EXPECT_EQ(h_r[2], 0xFFFFFFFFFFFFFFFFULL);

@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "cpu\GPUMath.h"
+#include "cpu/GPUMath.h"
 
 // ModSub256(r, a, b)
 TEST(ModSubTests, SimpleCaseThreeArg)

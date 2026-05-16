@@ -5,7 +5,7 @@
 // Test 1: Load valid keys file
 TEST(KeysTests, LoadKeys_ValidFile)
 {
-    Keys::Load("..\\..\\keys.json");
+    Keys::Load("../../keys.json");
 
     uint64_t* privkey = Keys::GetPrivateKey();
     uint64_t* pubkey_x = Keys::GetPublicKeyX();

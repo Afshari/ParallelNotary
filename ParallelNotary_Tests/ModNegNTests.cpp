@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "cpu\GPUMath.h"
+#include "cpu/GPUMath.h"
 
 TEST(ModNegNTests, NegOfFiveTwoArg)
 {
