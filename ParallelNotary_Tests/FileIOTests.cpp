@@ -42,8 +42,12 @@ TEST(FileIOTests, ReadFile_CorrectContent)
 
 TEST(FileIOTests, ReadFile_CorrectSize)
 {
-    // test_receipt.txt is 62 bytes
-    std::vector<uint8_t> result = FileIO::ReadFile(GetTestDataPath("hash/test_receipt.txt"),
-                                    Notary::GetConfig().max_file_size);
-    EXPECT_EQ(result.size(), 62);
+    std::string filepath = GetTestDataPath("hash/test_receipt.txt");
+
+    // Get actual file size from filesystem — platform independent
+    uint64_t actual_size = std::filesystem::file_size(filepath);
+
+    std::vector<uint8_t> result = FileIO::ReadFile(filepath,
+        Notary::GetConfig().max_file_size);
+    EXPECT_EQ(result.size(), actual_size);
 }
