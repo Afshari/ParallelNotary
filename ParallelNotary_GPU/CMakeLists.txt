@@ -14,11 +14,13 @@ if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
 endif()
 
 
-if(NOT DEFINED VCPKG_ROOT)
-    if(DEFINED ENV{VCPKG_ROOT})
-        set(VCPKG_ROOT $ENV{VCPKG_ROOT})
-    else()
-        message(FATAL_ERROR "VCPKG_ROOT not set. Pass -DVCPKG_ROOT=... or set environment variable VCPKG_ROOT")
+if(CMAKE_GENERATOR MATCHES "Visual Studio")
+    if(NOT DEFINED VCPKG_ROOT)
+        if(DEFINED ENV{VCPKG_ROOT})
+            set(VCPKG_ROOT $ENV{VCPKG_ROOT})
+        else()
+            message(FATAL_ERROR "VCPKG_ROOT not set. Pass -DVCPKG_ROOT=... or set environment variable VCPKG_ROOT")
+        endif()
     endif()
 endif()
 
