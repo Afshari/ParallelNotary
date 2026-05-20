@@ -46,8 +46,20 @@ target_link_libraries(ParallelNotary_CPU PRIVATE
     Boost::json
 )
 
-add_custom_command(TARGET ParallelNotary_CPU POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy
-        $<TARGET_FILE:ParallelNotary_CPU>
-        ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_CPU.lib
-)
+if(CMAKE_GENERATOR MATCHES "Visual Studio")
+    add_custom_command(TARGET ParallelNotary_CPU POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>
+        COMMAND ${CMAKE_COMMAND} -E copy
+            $<TARGET_FILE:ParallelNotary_CPU>
+            ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_CPU.lib
+    )
+else()
+    add_custom_command(TARGET ParallelNotary_CPU POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/../x64/${CMAKE_BUILD_TYPE}
+        COMMAND ${CMAKE_COMMAND} -E copy
+            $<TARGET_FILE:ParallelNotary_CPU>
+            ${CMAKE_CURRENT_SOURCE_DIR}/../x64/${CMAKE_BUILD_TYPE}/libParallelNotary_CPU.a
+    )
+endif()

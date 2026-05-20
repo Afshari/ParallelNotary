@@ -53,16 +53,30 @@ add_dependencies(ParallelNotary_Tests ParallelNotary_CPU ParallelNotary_GPU)
 
 # Copy config files to output directories
 # config.json and keys.json are needed at runtime alongside the executable
-foreach(CONFIG Debug Release)
-    file(MAKE_DIRECTORY ${SHARED_OUTPUT_DIR}/${CONFIG})
+if(CMAKE_GENERATOR MATCHES "Visual Studio")
+    foreach(CONFIG Debug Release)
+        file(MAKE_DIRECTORY ${SHARED_OUTPUT_DIR}/${CONFIG})
+        configure_file(
+            ${CMAKE_SOURCE_DIR}/config.json
+            ${SHARED_OUTPUT_DIR}/${CONFIG}/config.json
+            COPYONLY
+        )
+        configure_file(
+            ${CMAKE_SOURCE_DIR}/keys.json
+            ${SHARED_OUTPUT_DIR}/${CONFIG}/keys.json
+            COPYONLY
+        )
+    endforeach()
+else()
+    file(MAKE_DIRECTORY ${SHARED_OUTPUT_DIR}/${CMAKE_BUILD_TYPE})
     configure_file(
         ${CMAKE_SOURCE_DIR}/config.json
-        ${SHARED_OUTPUT_DIR}/${CONFIG}/config.json
+        ${SHARED_OUTPUT_DIR}/${CMAKE_BUILD_TYPE}/config.json
         COPYONLY
     )
     configure_file(
         ${CMAKE_SOURCE_DIR}/keys.json
-        ${SHARED_OUTPUT_DIR}/${CONFIG}/keys.json
+        ${SHARED_OUTPUT_DIR}/${CMAKE_BUILD_TYPE}/keys.json
         COPYONLY
     )
-endforeach()
+endif()

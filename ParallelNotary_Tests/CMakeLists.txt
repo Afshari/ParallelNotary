@@ -75,14 +75,24 @@ target_include_directories(ParallelNotary_Tests PRIVATE
 )
 
 # Link against Google Test, GPU static library, CUDA, and Boost.JSON
-# $<CONFIG> resolves to Debug or Release depending on build type
-target_link_libraries(ParallelNotary_Tests PRIVATE
-    gtest_main
-    ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_CPU.lib
-    ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_GPU.lib
-    CUDA::cudart
-    Boost::json
-)
+if(CMAKE_GENERATOR MATCHES "Visual Studio")
+    target_link_libraries(ParallelNotary_Tests PRIVATE
+        gtest_main
+        ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_CPU.lib
+        ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_GPU.lib
+        CUDA::cudart
+        Boost::json
+    )
+else()
+    target_link_libraries(ParallelNotary_Tests PRIVATE
+        gtest_main
+        ${CMAKE_CURRENT_SOURCE_DIR}/../x64/${CMAKE_BUILD_TYPE}/libParallelNotary_CPU.a
+        ${CMAKE_CURRENT_SOURCE_DIR}/../x64/${CMAKE_BUILD_TYPE}/libParallelNotary_GPU.a
+        CUDA::cudart
+        Boost::json
+        gmp
+    )
+endif()
 
 # Enable CTest integration
 include(GoogleTest)
@@ -93,8 +103,20 @@ set_tests_properties(ParallelNotary_Tests PROPERTIES
     ENVIRONMENT "PATH=${CUDAToolkit_BIN_DIR};$ENV{PATH}"
 )
 
-add_custom_command(TARGET ParallelNotary_Tests POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy
-        $<TARGET_FILE:ParallelNotary_Tests>
-        ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_Tests.exe
-)
+if(CMAKE_GENERATOR MATCHES "Visual Studio")
+    add_custom_command(TARGET ParallelNotary_Tests POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>
+        COMMAND ${CMAKE_COMMAND} -E copy
+            $<TARGET_FILE:ParallelNotary_Tests>
+            ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_Tests.exe
+    )
+else()
+    add_custom_command(TARGET ParallelNotary_Tests POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/../x64/${CMAKE_BUILD_TYPE}
+        COMMAND ${CMAKE_COMMAND} -E copy
+            $<TARGET_FILE:ParallelNotary_Tests>
+            ${CMAKE_CURRENT_SOURCE_DIR}/../x64/${CMAKE_BUILD_TYPE}/ParallelNotary_Tests
+    )
+endif()

@@ -40,20 +40,40 @@ set_target_properties(ParallelNotary_GPU PROPERTIES
 # Include directories:
 #   - own inc/ folder (contains CGBN headers and GPU headers)
 #   - vcpkg include path (for GMP)
-target_include_directories(ParallelNotary_GPU PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc
-    ${VCPKG_ROOT}/installed/x64-windows/include
-)
+if(CMAKE_GENERATOR MATCHES "Visual Studio")
+    target_include_directories(ParallelNotary_GPU PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/inc
+        ${VCPKG_ROOT}/installed/x64-windows/include
+    )
+    target_link_libraries(ParallelNotary_GPU PRIVATE
+        ${VCPKG_ROOT}/installed/x64-windows/lib/gmp.lib
+        CUDA::cudart_static
+    )
+else()
+    target_include_directories(ParallelNotary_GPU PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/inc
+    )
+    target_link_libraries(ParallelNotary_GPU PRIVATE
+        gmp
+        CUDA::cudart_static
+    )
+endif()
 
-# Link GMP from vcpkg
-target_link_libraries(ParallelNotary_GPU PRIVATE
-    ${VCPKG_ROOT}/installed/x64-windows/lib/gmp.lib
-    CUDA::cudart_static
-)
-
-# Copy .lib to shared output directory after build
-add_custom_command(TARGET ParallelNotary_GPU POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy
-        $<TARGET_FILE:ParallelNotary_GPU>
-        ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_GPU.lib
-)
+# Copy to shared output directory after build
+if(CMAKE_GENERATOR MATCHES "Visual Studio")
+    add_custom_command(TARGET ParallelNotary_GPU POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>
+        COMMAND ${CMAKE_COMMAND} -E copy
+            $<TARGET_FILE:ParallelNotary_GPU>
+            ${CMAKE_CURRENT_SOURCE_DIR}/../x64/$<CONFIG>/ParallelNotary_GPU.lib
+    )
+else()
+    add_custom_command(TARGET ParallelNotary_GPU POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/../x64/${CMAKE_BUILD_TYPE}
+        COMMAND ${CMAKE_COMMAND} -E copy
+            $<TARGET_FILE:ParallelNotary_GPU>
+            ${CMAKE_CURRENT_SOURCE_DIR}/../x64/${CMAKE_BUILD_TYPE}/libParallelNotary_GPU.a
+    )
+endif()
