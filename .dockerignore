@@ -1,0 +1,14 @@
+.vs/
+.git/
+build/
+x64/
+input/
+output/
+staging/
+signed_staging/
+ParallelNotary_Bench/results.csv
+ParallelNotary_Bench/.venv/
+**/__pycache__/
+**/.coverage
+*.user
+*.suo
