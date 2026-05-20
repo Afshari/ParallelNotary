@@ -20,19 +20,21 @@ endif()
 #   1. Passed via -DVCPKG_ROOT=...
 #   2. Environment variable VCPKG_ROOT
 #   3. Error
-if(NOT DEFINED VCPKG_ROOT)
-    if(DEFINED ENV{VCPKG_ROOT})
-        set(VCPKG_ROOT $ENV{VCPKG_ROOT})
-        message(STATUS "VCPKG_ROOT found via environment: ${VCPKG_ROOT}")
+if(CMAKE_GENERATOR MATCHES "Visual Studio")
+    if(NOT DEFINED VCPKG_ROOT)
+        if(DEFINED ENV{VCPKG_ROOT})
+            set(VCPKG_ROOT $ENV{VCPKG_ROOT})
+            message(STATUS "VCPKG_ROOT found via environment: ${VCPKG_ROOT}")
+        else()
+            message(FATAL_ERROR
+                "VCPKG_ROOT not set. Please either:\n"
+                "  1. Pass it at configure time: cmake .. -DVCPKG_ROOT=C:/vcpkg\n"
+                "  2. Set an environment variable: set VCPKG_ROOT=C:/vcpkg"
+            )
+        endif()
     else()
-        message(FATAL_ERROR
-            "VCPKG_ROOT not set. Please either:\n"
-            "  1. Pass it at configure time: cmake .. -DVCPKG_ROOT=C:/vcpkg\n"
-            "  2. Set an environment variable: set VCPKG_ROOT=C:/vcpkg"
-        )
+        message(STATUS "VCPKG_ROOT set via CMake variable: ${VCPKG_ROOT}")
     endif()
-else()
-    message(STATUS "VCPKG_ROOT set via CMake variable: ${VCPKG_ROOT}")
 endif()
 
 # Shared output directory
