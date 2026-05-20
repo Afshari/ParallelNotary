@@ -51,3 +51,12 @@ TEST(FileIOTests, ReadFile_CorrectSize)
         Notary::GetConfig().max_file_size);
     EXPECT_EQ(result.size(), actual_size);
 }
+
+TEST(FileIOTests, ReadFile_TextFile)
+{
+    std::string filepath = GetTestDataPath("hash/test_receipt.txt");
+    uint64_t actual_size = std::filesystem::file_size(filepath);
+    std::vector<uint8_t> data = FileIO::ReadFile(filepath, Notary::GetConfig().max_file_size);
+    EXPECT_EQ(data.size(), actual_size);
+    EXPECT_FALSE(data.empty());
+}

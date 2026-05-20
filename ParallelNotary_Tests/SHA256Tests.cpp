@@ -118,16 +118,6 @@ TEST(SHA256Tests, ReadFromFile_1024bytes)
     EXPECT_EQ(h_hash[3], 0x58AFE09C242C26C9ULL);
 }
 
-TEST(FileIOTests, ReadFile_TextFile)
-{
-    std::vector<uint8_t> data = FileIO::ReadFile(GetTestDataPath("hash/test_receipt.txt"),
-                                                    Notary::GetConfig().max_file_size);
-
-    // Verify file was read correctly
-    EXPECT_EQ(data.size(), 62);
-    EXPECT_FALSE(data.empty());
-}
-
 TEST(SHA256Tests, Sequential_100bytes)
 {
     uint8_t h_input[100];

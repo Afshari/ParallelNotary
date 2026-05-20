@@ -61,6 +61,11 @@ def prepare_sign_run(staging_dir: str, input_dir: str, output_dir: str, count: i
     # Always clear output
     clear_dir(output_dir)
 
+    # Remove any non-.txt files (e.g. .sig files left by GPG)
+    for f in Path(input_dir).iterdir():
+        if f.suffixes != ['.txt']:
+            f.unlink()
+
     # Get expected file size from staging
     staging_files = sorted(Path(staging_dir).glob("invoice_*.txt"))
     expected_size = staging_files[0].stat().st_size if staging_files else 0
