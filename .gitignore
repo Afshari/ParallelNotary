@@ -6,6 +6,7 @@
 *.opensdf
 *.VC.db
 *.VC.opendb
+/packages/
 
 # Data
 input/*

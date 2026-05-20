@@ -1,4 +1,5 @@
 #include "SigningPipeline.h"
+#include <thread>
 
 SigningPipeline::SigningPipeline(const std::vector<std::string>& filepaths)
     : m_filepaths(filepaths)

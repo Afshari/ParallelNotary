@@ -2,6 +2,7 @@
 #include "VerifyReaderThread.h"
 #include "HasherVerifierThread.h"
 #include "VerifyWriterThread.h"
+#include <thread>
 
 VerifyPipeline::VerifyPipeline(const std::vector<std::string>& filepaths)
     : m_filepaths(filepaths)

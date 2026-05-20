@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-
+import os
 
 class ConfigManager:
     def __init__(self, config_path: str):
@@ -43,14 +43,15 @@ class ConfigManager:
 
     def set_input_dir(self, value: str):
         config = self.load()
-        config["paths"]["input_dir"] = value
+        config["paths"]["input_dir"] = Path(os.path.relpath(value, self.config_path.parent.resolve())).as_posix()
         self.save(config)
 
     def set_output_dir(self, value: str):
         config = self.load()
-        config["paths"]["output_dir"] = value
+        config["paths"]["output_dir"] = Path(os.path.relpath(value, self.config_path.parent.resolve())).as_posix()
         self.save(config)
 
+    
     def set_test_data_dir(self, value: str):
         config = self.load()
         config["paths"]["test_data_dir"] = value

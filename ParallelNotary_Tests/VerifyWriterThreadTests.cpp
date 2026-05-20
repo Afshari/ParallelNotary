@@ -1,4 +1,3 @@
-#pragma once
 #include "pch.h"
 #include <filesystem>
 #include <fstream>
@@ -34,7 +33,7 @@ protected:
         config.output_dir = output_dir.string();
         Notary::SetConfig(config);
 
-        Keys::Load("..\\..\\keys.json");
+        Keys::Load("../../keys.json");
     }
 
     void TearDown() override

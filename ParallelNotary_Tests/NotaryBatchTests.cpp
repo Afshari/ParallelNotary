@@ -39,7 +39,7 @@ class NotaryBatchTests : public ::testing::Test
 protected:
     void SetUp() override
     {
-        Keys::Load("..\\..\\keys.json");
+        Keys::Load("../../keys.json");
     }
 };
 

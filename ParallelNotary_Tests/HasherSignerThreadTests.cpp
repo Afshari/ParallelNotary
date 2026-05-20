@@ -40,7 +40,7 @@ protected:
         config.max_file_size = 1024;
         Notary::SetConfig(config);
 
-        Keys::Load("..\\..\\keys.json");
+        Keys::Load("../../keys.json");
     }
 
     void TearDown() override

@@ -2,6 +2,7 @@
 #include "FileIO.h"
 #include "Notary.h"
 #include <filesystem>
+#include <cstring>
 
 namespace fs = std::filesystem;
 

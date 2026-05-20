@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "cpu\GPUMath.h"
+#include "cpu/GPUMath.h"
 #include "TestHelpers.h"
 #include "Notary.h"
 
@@ -88,7 +88,7 @@ TEST(NotaryTests, VerifyFile_TamperedFile)
         GetTestDataPath("hash/test_receipt.txt"),
         privkey, h_k, h_r, h_s);
 
-    // Verify with different file — should fail
+    // Verify with different file ï¿½ should fail
     bool verified = Notary::VerifyFile(
         GetTestDataPath("hash/test_invoice.bin"),
         pubkey_x, pubkey_y, h_r, h_s);

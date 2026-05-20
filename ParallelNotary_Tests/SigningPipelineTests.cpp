@@ -27,7 +27,7 @@ protected:
         config.output_dir = output_dir.string();
         Notary::SetConfig(config);
 
-        Keys::Load("..\\..\\keys.json");
+        Keys::Load("../../keys.json");
     }
 
     void TearDown() override

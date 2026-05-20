@@ -52,7 +52,9 @@
     <ClCompile Include="src\VerifyPipeline.cpp">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="src\CLParser.cpp" />
+    <ClCompile Include="src\CLParser.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="inc\FileIO.h">
@@ -100,6 +102,8 @@
     <ClInclude Include="inc\VerifyPipeline.h">
       <Filter>inc</Filter>
     </ClInclude>
-    <ClInclude Include="inc\CLParser.h" />
+    <ClInclude Include="inc\CLParser.h">
+      <Filter>inc</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

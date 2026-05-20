@@ -1,6 +1,6 @@
 #include "pch.h"
 #include <gtest/gtest.h>
-#include "cpu\CGBNCheck.h"
+#include "cpu/CGBNCheck.h"
 
 TEST(CGBN_Add256, SimpleCase)
 {
