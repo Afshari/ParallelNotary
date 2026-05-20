@@ -11,6 +11,7 @@ RUN apt-get update && apt-get install -y \
     python3 \
     python3-pip \
     python3-venv \
+    libgmp-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # Boost 1.91 from source — Boost.JSON only
@@ -21,6 +22,7 @@ RUN wget https://archives.boost.io/release/1.91.0/source/boost_1_91_0.tar.gz && 
     ./b2 install -j$(nproc) && \
     cd .. && \
     rm -rf boost_1_91_0 boost_1_91_0.tar.gz
+
 
 # Copy source
 WORKDIR /app
