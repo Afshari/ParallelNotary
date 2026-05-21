@@ -135,6 +135,7 @@ def validate_sign(output_dir: str, expected_count: int):
             f"Signing validation failed: expected {expected_count} signed files, "
             f"got {len(signed_files)}"
         )
+    if DEBUG: print(f"[VALIDATE] [{datetime.now().strftime('%H:%M:%S')}] Signing OK: {expected_count} signed files verified")
 
 
 def validate_verify(output_dir: str):
@@ -148,6 +149,7 @@ def validate_verify(output_dir: str):
                 raise RuntimeError(
                     f"Verification failed for file: {row['filename']}"
                 )
+    if DEBUG: print(f"[VALIDATE] [{datetime.now().strftime('%H:%M:%S')}] Verification OK: all files passed")
 
 
 def apply_config(config: ConfigManager, batch_size: int, threads: int, input_dir: str, output_dir: str):
