@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y \
     python3-pip \
     python3-venv \
     libgmp-dev \
+    vim \
     && rm -rf /var/lib/apt/lists/*
 
 # Boost 1.91 from source — Boost.JSON only
