@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import csv
 from pathlib import Path
+from datetime import datetime
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -26,7 +27,7 @@ def timed(label: str, func, *args, **kwargs):
         start = time.time()
         result = func(*args, **kwargs)
         elapsed = time.time() - start
-        print(f"[TIMER] {label}: {elapsed:.3f}s")
+        print(f"[TIMER] [{datetime.now().strftime('%H:%M:%S')}] {label}: {elapsed:.3f}s")
         return result
     return func(*args, **kwargs)
 
@@ -58,6 +59,10 @@ def prepare_staging(staging_dir: str, max_count: int, file_size_kb: int):
     if DEBUG: print(f"[STAGING] Ready: {max_count} files ({file_size_kb}KB each) in '{staging_dir}'")
 
 def prepare_sign_run(staging_dir: str, input_dir: str, output_dir: str, count: int):
+    
+    # Create input & output directories if they do not exist
+    Path(input_dir).mkdir(parents=True, exist_ok=True)
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
     # Always clear output
     clear_dir(output_dir)
 
@@ -101,7 +106,7 @@ def prepare_sign_run(staging_dir: str, input_dir: str, output_dir: str, count: i
         for f in files_to_copy:
             shutil.copy(f, input_dir)
 
-    if DEBUG: print(f"[SIGN PREP] Ready: {count} files in input_dir")
+    if DEBUG: print(f"[SIGN PREP] [{datetime.now().strftime('%H:%M:%S')}] Ready: {count} files in input_dir")
 
 def prepare_verify_run(output_dir: str, count: int):
     signed_files = sorted(Path(output_dir).glob("invoice_*.txt.signed"))
@@ -130,6 +135,7 @@ def validate_sign(output_dir: str, expected_count: int):
             f"Signing validation failed: expected {expected_count} signed files, "
             f"got {len(signed_files)}"
         )
+    if DEBUG: print(f"[VALIDATE] [{datetime.now().strftime('%H:%M:%S')}] Signing OK: {expected_count} signed files verified")
 
 
 def validate_verify(output_dir: str):
@@ -143,6 +149,7 @@ def validate_verify(output_dir: str):
                 raise RuntimeError(
                     f"Verification failed for file: {row['filename']}"
                 )
+    if DEBUG: print(f"[VALIDATE] [{datetime.now().strftime('%H:%M:%S')}] Verification OK: all files passed")
 
 
 def apply_config(config: ConfigManager, batch_size: int, threads: int, input_dir: str, output_dir: str):
