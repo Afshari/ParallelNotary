@@ -1,6 +1,6 @@
 # ParallelNotary
 
-A GPU-accelerated file signing and verification system built in C++20 and CUDA. ParallelNotary hashes files using SHA-256 and signs them using ECDSA (secp256k1) — entirely on the GPU — achieving up to **17x faster signing** and **4.6x faster verification** compared to GPG on the same hardware.
+A GPU-accelerated file signing and verification system built in C++20 and CUDA. ParallelNotary hashes files using SHA-256 and signs them using ECDSA (secp256k1) — entirely on the GPU — achieving up to **17x faster signing** and **4.6x faster verification** compared to GPG on the same hardware. ECDSA (secp256k1) is implemented from scratch in CUDA.
 
 ---
 
@@ -137,3 +137,8 @@ ParallelNotary.exe [config_dir] --verify
     }
 }
 ```
+
+## Credits
+[CGBN](https://github.com/NVlabs/CGBN) (CUDA Accelerated Multiple Precision Arithmetic) by NVIDIA Corporation, licensed under MIT. Used for big number arithmetic on the GPU.
+
+SHA-256 GPU implementation based on code from [VanitySearch](https://github.com/JeanLucPons/VanitySearch) by Jean-Luc Pons, licensed under GPL-3.0.
