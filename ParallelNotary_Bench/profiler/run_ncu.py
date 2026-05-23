@@ -16,7 +16,7 @@ PARAMS_FILE = "profiler_params.json"
 
 # --------------------------------------------------------------------------------
 def load_params() -> dict:
-    script_dir  = Path(__file__).parent
+    script_dir  = Path(__file__).parent.parent
     params_path = script_dir.parent / PARAMS_FILE
     if not params_path.exists():
         print(f"ERROR: {PARAMS_FILE} not found at {params_path}")

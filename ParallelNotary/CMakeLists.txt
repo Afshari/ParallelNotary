@@ -64,6 +64,6 @@ else()
             ${CMAKE_CURRENT_SOURCE_DIR}/../x64/${CMAKE_BUILD_TYPE}
         COMMAND ${CMAKE_COMMAND} -E copy
             $<TARGET_FILE:ParallelNotary>
-            ${CMAKE_CURRENT_SOURCE_DIR}/../x64/${CMAKE_BUILD_TYPE}/ParallelNotary.exe
+            ${CMAKE_CURRENT_SOURCE_DIR}/../x64/${CMAKE_BUILD_TYPE}/ParallelNotary
     )
 endif()

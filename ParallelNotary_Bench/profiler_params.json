@@ -11,7 +11,7 @@
             "lts__throughput.avg.pct_of_peak_sustained_elapsed",
             "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed"
         ],
-        "extra_args": "--target-processes all"
+        "extra_args": "--target-processes all --launch-count 10"
     },
 
     "sweep": {
