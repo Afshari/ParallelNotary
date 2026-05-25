@@ -3,7 +3,7 @@
         "max_file_size": 1024
     },
     "batch": {
-        "batch_size": 500
+        "batch_size": 5000
     },
     "gpu": {
         "threads_per_block": 32

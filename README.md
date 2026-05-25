@@ -1,21 +1,23 @@
 # ParallelNotary
 
-A GPU-accelerated file signing and verification system built in C++20 and CUDA. ParallelNotary hashes files using SHA-256 and signs them using ECDSA (secp256k1) — entirely on the GPU — achieving up to **17x faster signing** and **4.6x faster verification** compared to GPG on the same hardware.
+A GPU-accelerated file signing and verification system built in C++20 and CUDA. ParallelNotary hashes files using SHA-256 and signs them using ECDSA (secp256k1) — entirely on the GPU — achieving up to **25.7x faster signing** and **8.9x faster verification** compared to GPG on the same hardware. ECDSA (secp256k1) is implemented from scratch in CUDA.
 
 ---
 
 ## Benchmark Highlights
 
-Tested on AWS g4dn.xlarge (NVIDIA Tesla T4), batch size 500, 1KB files:
+Tested on AWS g4dn.xlarge (NVIDIA Tesla T4), batch size 5000, 1KB files:
 
 | Files | ParallelNotary (s) | GPG (s) | Faster Than GPG |
 |------:|-------------------:|--------:|:---------------:|
-| 100,000 | 109 | 769 | 7.1x |
-| 500,000 | 534 | 4,666 | 8.7x |
-| 1,000,000 | 1,065 | 11,603 | 10.8x |
-| 2,000,000 | 2,128 | 36,539 | 17.1x |
+| 100,000 | 50 | 769 | 15.4x |
+| 500,000 | 238 | 4,666 | 19.6x |
+| 1,000,000 | 503 | 11,603 | 23.1x |
+| 2,000,000 | 1,419 | 36,539 | 25.7x |
 
 Speedup improves with scale as GPU parallelism is more fully utilized. Zero failures across all runs. Full results including verification → [BENCHMARK.md](BENCHMARK.md)
+
+Profiling results (ncu, batch size analysis, bottleneck findings) → [PROFILING.md](PROFILING.md)
 
 ---
 
@@ -67,6 +69,7 @@ ParallelNotary/
 - CMake 3.18+ (Linux / Docker)
 - Boost 1.91+ (Boost.JSON)
 - GMP library (`libgmp-dev`)
+- vcpkg (Windows, for dependency management)
 
 ---
 
@@ -128,7 +131,7 @@ ParallelNotary.exe [config_dir] --verify
 ```json
 {
     "file": { "max_file_size": 1024 },
-    "batch": { "batch_size": 500 },
+    "batch": { "batch_size": 5000 },
     "gpu": { "threads_per_block": 32 },
     "paths": {
         "input_dir": "input",
@@ -137,3 +140,8 @@ ParallelNotary.exe [config_dir] --verify
     }
 }
 ```
+
+## Credits
+[CGBN](https://github.com/NVlabs/CGBN) (CUDA Accelerated Multiple Precision Arithmetic) by NVIDIA Corporation, licensed under MIT. Used for big number arithmetic on the GPU.
+
+SHA-256 GPU implementation based on code from [VanitySearch](https://github.com/JeanLucPons/VanitySearch) by Jean-Luc Pons, licensed under GPL-3.0.

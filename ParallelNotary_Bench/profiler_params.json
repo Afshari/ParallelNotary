@@ -1,0 +1,23 @@
+{
+    "executable": "../x64/Release/ParallelNotary",
+    "config_file": "../config.json",
+    "results_dir": "results/ncu",
+
+    "ncu": {
+        "output_dir": "results/ncu",
+        "metrics": [
+            "sm__throughput.avg.pct_of_peak_sustained_elapsed",
+            "l1tex__throughput.avg.pct_of_peak_sustained_elapsed",
+            "lts__throughput.avg.pct_of_peak_sustained_elapsed",
+            "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed"
+        ],
+        "extra_args": "--target-processes all --launch-count 10"
+    },
+
+    "sweep": {
+        "thread_block_sizes": [32, 64, 128, 256],
+        "batch_sizes": [500, 1000, 2000, 5000]
+    },
+
+    "mode": "sign"
+}
