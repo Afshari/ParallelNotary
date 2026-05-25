@@ -13,7 +13,8 @@ ParallelNotary_Bench/
 ├── generate/
 │   └── file_generator.py    # Generates test input files
 ├── profiler/
-│   └── nvidia_profiler.py   # NVIDIA profiler (placeholder)
+|   ├── run_ncu.py           # ncu kernel profiler
+|   └── run_nsys.py          # placeholder
 ├── shell/
 │   ├── gpg_sign.sh          # GPG signing script
 │   ├── gpg_verify.sh        # GPG verification script
@@ -23,6 +24,7 @@ ParallelNotary_Bench/
 │   ├── params_manager.py    # Manages benchmark parameters
 │   └── config_manager.py    # Manages ParallelNotary config
 ├── benchmark_params.json    # Benchmark configuration
+├── profiler_params.json     # Profiler configuration
 └── requirements.txt         # Python dependencies
 ```
 
@@ -49,7 +51,7 @@ Edit `benchmark_params.json` before running:
 {
     "file_sizes_kb": [1],
     "file_counts": [100000, 200000],
-    "batch_sizes": [500],
+    "batch_sizes": [5000],
     "threads_per_block": [32],
     "exe_path": "../x64/Release/ParallelNotary",
     "config_path": "../config.json",
