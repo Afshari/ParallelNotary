@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <CudaCompile Include="src\gpu\GPUMath.cu">
+    <CudaCompile Include="src\gpu\Math.cu">
       <Filter>src\gpu</Filter>
     </CudaCompile>
     <CudaCompile Include="src\gpu\CGBNCheck.cu">
@@ -29,7 +29,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="inc\gpu\GPUMath.cuh">
+    <ClInclude Include="inc\gpu\Math.cuh">
       <Filter>inc\gpu</Filter>
     </ClInclude>
     <ClInclude Include="inc\cpu\CGBNCheck.h">
@@ -42,6 +42,9 @@
       <Filter>inc\cpu</Filter>
     </ClInclude>
     <ClInclude Include="inc\gpu\GPUHash.h">
+      <Filter>inc\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\gpu\Arithmetic.cuh">
       <Filter>inc\gpu</Filter>
     </ClInclude>
   </ItemGroup>
