@@ -24,10 +24,10 @@ if(CMAKE_GENERATOR MATCHES "Visual Studio")
     endif()
 endif()
 
-# GPU source files (.cu files only - no kernel.cu, that has main())
+# GPU source files
 set(GPU_SOURCES
     src/gpu/CGBNCheck.cu
-    src/gpu/GPUMath.cu
+    src/gpu/Math.cu
 )
 
 # Static library
