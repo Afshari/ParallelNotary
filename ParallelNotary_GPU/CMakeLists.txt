@@ -37,6 +37,7 @@ add_library(ParallelNotary_GPU STATIC ${GPU_SOURCES})
 # No relocatable device code (matches VS setting)
 set_target_properties(ParallelNotary_GPU PROPERTIES
     CUDA_SEPARABLE_COMPILATION OFF
+    POSITION_INDEPENDENT_CODE ON
 )
 
 # Include directories:

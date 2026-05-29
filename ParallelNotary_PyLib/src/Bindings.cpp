@@ -19,7 +19,7 @@ static std::string hash_file(py::bytes data)
     // Convert to hex string directly
     char hex[65] = { 0 };
     for (int i = 0; i < 4; i++)
-        snprintf(hex + i * 16, 17, "%016llx", h_hash[i]);
+        snprintf(hex + i * 16, 17, "%016lx", h_hash[i]);
 
     return std::string(hex);
 }
@@ -42,7 +42,7 @@ static std::vector<std::string> hash_batch(std::vector<py::bytes> files, uint32_
     {
         char hex[65] = { 0 };
         for (int j = 0; j < 4; j++)
-            snprintf(hex + j * 16, 17, "%016llx", h_hashes[i * 4 + j]);
+            snprintf(hex + j * 16, 17, "%016lx", h_hashes[i * 4 + j]);
         results.push_back(std::string(hex));
     }
 
@@ -61,7 +61,7 @@ static std::string u64x4_to_hex(uint64_t* in)
 {
     char hex[65] = { 0 };
     for (int i = 0; i < 4; i++)
-        snprintf(hex + i * 16, 17, "%016llx", in[i]);
+        snprintf(hex + i * 16, 17, "%016lx", in[i]);
     return std::string(hex);
 }
 
