@@ -19,6 +19,11 @@ ParallelNotary_Bench/**/__pycache__/
 ParallelNotary_Bench/**/*.pyc
 ParallelNotary_Bench/**/*.pyo
 
+# Python packaging
+ParallelNotary_PyLib/parallelnotary.egg-info/
+ParallelNotary_PyLib/parallelnotary.pyd
+ParallelNotary_PyLib/parallelnotary.so
+
 # Benchmark
 ParallelNotary_Bench/.coverage
 ParallelNotary_Bench/*.csv

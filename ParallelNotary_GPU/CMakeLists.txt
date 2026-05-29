@@ -24,10 +24,10 @@ if(CMAKE_GENERATOR MATCHES "Visual Studio")
     endif()
 endif()
 
-# GPU source files (.cu files only - no kernel.cu, that has main())
+# GPU source files
 set(GPU_SOURCES
     src/gpu/CGBNCheck.cu
-    src/gpu/GPUMath.cu
+    src/gpu/Math.cu
 )
 
 # Static library
@@ -37,6 +37,7 @@ add_library(ParallelNotary_GPU STATIC ${GPU_SOURCES})
 # No relocatable device code (matches VS setting)
 set_target_properties(ParallelNotary_GPU PROPERTIES
     CUDA_SEPARABLE_COMPILATION OFF
+    POSITION_INDEPENDENT_CODE ON
 )
 
 # Include directories:

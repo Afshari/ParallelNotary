@@ -1,5 +1,7 @@
 #define GRP_SIZE 1024
 
+#include <cstdint>
+
 __device__ __constant__ uint64_t Gx[4] = {
   0x59F2815B16F81798ULL,0x029BFCDB2DCE28D9ULL,0x55A06295CE870B07ULL,0x79BE667EF9DCBBACULL,
 };

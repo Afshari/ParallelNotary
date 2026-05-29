@@ -49,9 +49,11 @@ add_subdirectory(ParallelNotary_GPU)
 add_subdirectory(ParallelNotary_CPU)
 add_subdirectory(ParallelNotary)
 add_subdirectory(ParallelNotary_Tests)
+add_subdirectory(ParallelNotary_PyLib)
 
 add_dependencies(ParallelNotary ParallelNotary_CPU ParallelNotary_GPU)
 add_dependencies(ParallelNotary_Tests ParallelNotary_CPU ParallelNotary_GPU)
+add_dependencies(ParallelNotary_PyLib ParallelNotary_CPU ParallelNotary_GPU)
 
 # Copy config files to output directories
 # config.json and keys.json are needed at runtime alongside the executable
