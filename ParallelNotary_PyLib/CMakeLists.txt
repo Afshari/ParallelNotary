@@ -15,6 +15,11 @@ endif()
 find_package(Python3 REQUIRED COMPONENTS Interpreter Development)
 find_package(CUDAToolkit REQUIRED)
 
+# Find Boost (uses BOOST_ROOT environment variable)
+set(Boost_NO_WARN_NEW_VERSIONS 1)
+find_package(Boost 1.91 REQUIRED COMPONENTS json)
+link_directories(${Boost_LIBRARY_DIRS})
+
 # pybind11 - header only, point at our local copy
 set(PYBIND11_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/inc/pybind11/..)
 
