@@ -1,0 +1,18 @@
+services:
+  parallelnotary:
+    build: .
+    image: parallelnotary:latest
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    ulimits:
+      nofile:
+        soft: 131072
+        hard: 131072
+    stdin_open: true
+    tty: true
+    entrypoint: /bin/bash

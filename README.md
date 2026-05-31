@@ -25,19 +25,16 @@ Profiling results (ncu, batch size analysis, bottleneck findings) → [PROFILING
 
 ParallelNotary processes files through two multi-threaded pipelines. Each pipeline uses a thread-safe queue to pass batches of files between stages, keeping the GPU fully utilized while I/O happens in parallel.
 
+
+![Pipeline Architecture](docs/pipelines.svg)
+
 **Signing pipeline:**
-```
-[ReaderThread] → Queue → [KGeneratorThread] → Queue → [HasherSignerThread] → Queue → [WriterThread]
-```
 - Reads plain files from `input_dir`
 - Generates a random `k` value per file (required for ECDSA)
 - Hashes each file with SHA-256 and signs with ECDSA (secp256k1) on the GPU
 - Writes `[r: 32 bytes][s: 32 bytes][original data]` as `.signed` files to `output_dir`
 
 **Verification pipeline:**
-```
-[ReaderThread] → Queue → [HasherVerifierThread] → Queue → [WriterThread]
-```
 - Reads `.signed` files from `output_dir`
 - Extracts the `r` and `s` signature components and the original data
 - Hashes and verifies the signature on the GPU
@@ -51,11 +48,17 @@ ParallelNotary processes files through two multi-threaded pipelines. Each pipeli
 ParallelNotary/
 ├── ParallelNotary/          # Entry point (main.cpp)
 ├── ParallelNotary_CPU/      # CPU-side classes: pipelines, threads, file I/O, config
-├── ParallelNotary_GPU/      # GPU kernels: SHA-256 hashing, ECDSA sign/verify (GPUMath.cu)
+├── ParallelNotary_GPU/      # GPU kernels: SHA-256 hashing, ECDSA sign/verify (Math.cu)
 ├── ParallelNotary_Tests/    # GoogleTest unit tests (167 passing)
-├── ParallelNotary_Bench/    # Python benchmarking tool
-├── config.json              # Runtime configuration
+├── ParallelNotary_Bench/    # Python benchmarking and profiling tools
+├── config.json              # Runtime configuration (git assume-unchanged)
 ├── keys.json                # ECDSA key pair
+├── CMakeLists.txt           # Linux / Docker build
+├── Dockerfile               # NVIDIA CUDA base image
+├── docker-compose.yml       # Docker Compose configuration
+├── BENCHMARK.md             # Full benchmark results
+├── PROFILING.md             # ncu profiling results and analysis
+├── DEVGUIDE.md              # Developer reference and cheat sheet
 └── ParallelNotary.sln       # Visual Studio solution
 ```
 
@@ -70,62 +73,50 @@ ParallelNotary/
 - Boost 1.91+ (Boost.JSON)
 - GMP library (`libgmp-dev`)
 - vcpkg (Windows, for dependency management)
-
+- To set up a fresh AWS instance: `chmod +x setup_aws.sh && ./setup_aws.sh`
 ---
 
-## Build
+## Build & Run
+
+![Build and Run](docs/build_flow.svg)
 
 ### Windows (Visual Studio)
 
 Open `ParallelNotary.sln` in Visual Studio 2022, select `x64 / Release`, and build the solution. Output lands in `x64/Release/`.
 
-### Linux (CMake)
-
-```bash
-mkdir build && cd build
-cmake .. \
-    -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_CUDA_ARCHITECTURES="75;86" \
-    -DBOOST_ROOT=/usr/local
-cmake --build . --config Release -j$(nproc)
-```
-
-### Docker
+### Linux / Docker
 
 ```bash
 # Build the image
-docker build -t parallelnotary:latest .
+docker compose build
 
 # Run interactively
-docker run --gpus all --privileged \
-    --ulimit nofile=131072:131072 \
-    -it --entrypoint /bin/bash \
-    parallelnotary:latest
+docker compose run parallelnotary
 ```
 
-> For runs with 2M+ files, increase the ulimit: `--ulimit nofile=524288:524288`
+> For runs with 2M+ files, increase the ulimit before starting:
+> edit `docker-compose.yml` and set `soft` and `hard` to `524288`
 
----
+### Run
 
-## Run
-
-### Sign files
 ```bash
-# Windows
+# Sign files (Windows)
 ParallelNotary.exe [config_dir]
 
-# Linux / Docker
+# Sign files (Linux / Docker)
 ./ParallelNotary [config_dir]
-```
 
-### Verify files
-```bash
-# Windows
+# Verify files (Windows)
 ParallelNotary.exe [config_dir] --verify
 
-# Linux / Docker
+# Verify files (Linux / Docker)
 ./ParallelNotary [config_dir] --verify
 ```
+
+> `[config_dir]` is the path to the directory containing `config.json` and `keys.json`.
+> Defaults to the current directory if not specified.
+
+For detailed commands, cleanup, and troubleshooting → [DEVGUIDE.md](DEVGUIDE.md)
 
 ### Configuration (`config.json`)
 ```json
