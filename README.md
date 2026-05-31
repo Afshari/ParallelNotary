@@ -48,11 +48,16 @@ ParallelNotary processes files through two multi-threaded pipelines. Each pipeli
 ParallelNotary/
 ├── ParallelNotary/          # Entry point (main.cpp)
 ├── ParallelNotary_CPU/      # CPU-side classes: pipelines, threads, file I/O, config
-├── ParallelNotary_GPU/      # GPU kernels: SHA-256 hashing, ECDSA sign/verify (GPUMath.cu)
+├── ParallelNotary_GPU/      # GPU kernels: SHA-256 hashing, ECDSA sign/verify (Math.cu)
 ├── ParallelNotary_Tests/    # GoogleTest unit tests (167 passing)
-├── ParallelNotary_Bench/    # Python benchmarking tool
-├── config.json              # Runtime configuration
+├── ParallelNotary_Bench/    # Python benchmarking and profiling tools
+├── config.json              # Runtime configuration (git assume-unchanged)
 ├── keys.json                # ECDSA key pair
+├── CMakeLists.txt           # Linux / Docker build
+├── Dockerfile               # NVIDIA CUDA base image
+├── BENCHMARK.md             # Full benchmark results
+├── PROFILING.md             # ncu profiling results and analysis
+├── DEVGUIDE.md              # Developer reference and cheat sheet
 └── ParallelNotary.sln       # Visual Studio solution
 ```
 
