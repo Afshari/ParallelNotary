@@ -55,6 +55,7 @@ ParallelNotary/
 ├── keys.json                # ECDSA key pair
 ├── CMakeLists.txt           # Linux / Docker build
 ├── Dockerfile               # NVIDIA CUDA base image
+├── docker-compose.yml       # Docker Compose configuration
 ├── BENCHMARK.md             # Full benchmark results
 ├── PROFILING.md             # ncu profiling results and analysis
 ├── DEVGUIDE.md              # Developer reference and cheat sheet
@@ -72,7 +73,7 @@ ParallelNotary/
 - Boost 1.91+ (Boost.JSON)
 - GMP library (`libgmp-dev`)
 - vcpkg (Windows, for dependency management)
-
+- To set up a fresh AWS instance: `chmod +x setup_aws.sh && ./setup_aws.sh`
 ---
 
 ## Build & Run
