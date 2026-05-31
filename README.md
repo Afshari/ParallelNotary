@@ -25,19 +25,16 @@ Profiling results (ncu, batch size analysis, bottleneck findings) → [PROFILING
 
 ParallelNotary processes files through two multi-threaded pipelines. Each pipeline uses a thread-safe queue to pass batches of files between stages, keeping the GPU fully utilized while I/O happens in parallel.
 
+
+![Pipeline Architecture](docs/pipelines.svg)
+
 **Signing pipeline:**
-```
-[ReaderThread] → Queue → [KGeneratorThread] → Queue → [HasherSignerThread] → Queue → [WriterThread]
-```
 - Reads plain files from `input_dir`
 - Generates a random `k` value per file (required for ECDSA)
 - Hashes each file with SHA-256 and signs with ECDSA (secp256k1) on the GPU
 - Writes `[r: 32 bytes][s: 32 bytes][original data]` as `.signed` files to `output_dir`
 
 **Verification pipeline:**
-```
-[ReaderThread] → Queue → [HasherVerifierThread] → Queue → [WriterThread]
-```
 - Reads `.signed` files from `output_dir`
 - Extracts the `r` and `s` signature components and the original data
 - Hashes and verifies the signature on the GPU
