@@ -2,10 +2,13 @@ services:
   parallelnotary:
     build: .
     image: parallelnotary:latest
-    runtime: nvidia
-    environment:
-      - NVIDIA_VISIBLE_DEVICES=all
-      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
     ulimits:
       nofile:
         soft: 131072

@@ -75,59 +75,47 @@ ParallelNotary/
 
 ---
 
-## Build
+## Build & Run
+
+![Build and Run](docs/build_flow.svg)
 
 ### Windows (Visual Studio)
 
 Open `ParallelNotary.sln` in Visual Studio 2022, select `x64 / Release`, and build the solution. Output lands in `x64/Release/`.
 
-### Linux (CMake)
-
-```bash
-mkdir build && cd build
-cmake .. \
-    -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_CUDA_ARCHITECTURES="75;86" \
-    -DBOOST_ROOT=/usr/local
-cmake --build . --config Release -j$(nproc)
-```
-
-### Docker
+### Linux / Docker
 
 ```bash
 # Build the image
-docker build -t parallelnotary:latest .
+docker compose build
 
 # Run interactively
-docker run --gpus all --privileged \
-    --ulimit nofile=131072:131072 \
-    -it --entrypoint /bin/bash \
-    parallelnotary:latest
+docker compose run parallelnotary
 ```
 
-> For runs with 2M+ files, increase the ulimit: `--ulimit nofile=524288:524288`
+> For runs with 2M+ files, increase the ulimit before starting:
+> edit `docker-compose.yml` and set `soft` and `hard` to `524288`
 
----
+### Run
 
-## Run
-
-### Sign files
 ```bash
-# Windows
+# Sign files (Windows)
 ParallelNotary.exe [config_dir]
 
-# Linux / Docker
+# Sign files (Linux / Docker)
 ./ParallelNotary [config_dir]
-```
 
-### Verify files
-```bash
-# Windows
+# Verify files (Windows)
 ParallelNotary.exe [config_dir] --verify
 
-# Linux / Docker
+# Verify files (Linux / Docker)
 ./ParallelNotary [config_dir] --verify
 ```
+
+> `[config_dir]` is the path to the directory containing `config.json` and `keys.json`.
+> Defaults to the current directory if not specified.
+
+For detailed commands, cleanup, and troubleshooting → [DEVGUIDE.md](DEVGUIDE.md)
 
 ### Configuration (`config.json`)
 ```json
