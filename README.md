@@ -6,6 +6,22 @@ A GPU-accelerated file signing and verification system built in C++20 and CUDA. 
 
 ---
 
+## Contents
+
+- [ParallelNotary](#parallelnotary)
+  - [Contents](#contents)
+  - [Benchmark Highlights](#benchmark-highlights)
+  - [How It Works](#how-it-works)
+  - [Project Structure](#project-structure)
+  - [Requirements](#requirements)
+  - [Build \& Run](#build--run)
+    - [Windows (Visual Studio)](#windows-visual-studio)
+    - [Linux / Docker](#linux--docker)
+    - [Run](#run)
+    - [Configuration (`config.json`)](#configuration-configjson)
+  - [Credits](#credits)
+
+
 ## Benchmark Highlights
 
 Tested on AWS g4dn.xlarge (NVIDIA Tesla T4), batch size 5000, 1KB files:
@@ -51,16 +67,16 @@ ParallelNotary/
 ├── ParallelNotary/          # Entry point (main.cpp)
 ├── ParallelNotary_CPU/      # CPU-side classes: pipelines, threads, file I/O, config
 ├── ParallelNotary_GPU/      # GPU kernels: SHA-256 hashing, ECDSA sign/verify (Math.cu)
+├── ParallelNotary_PyLib/    # Python bindings via pybind11
 ├── ParallelNotary_Tests/    # GoogleTest unit tests (167 passing)
 ├── ParallelNotary_Bench/    # Python benchmarking and profiling tools
+├── docs/                    # Benchmark results, profiling, developer guide
+├── scripts/                 # Build scripts and AWS setup
 ├── config.json              # Runtime configuration (git assume-unchanged)
 ├── keys.json                # ECDSA key pair
 ├── CMakeLists.txt           # Linux / Docker build
 ├── Dockerfile               # NVIDIA CUDA base image
 ├── docker-compose.yml       # Docker Compose configuration
-├── BENCHMARK.md             # Full benchmark results
-├── PROFILING.md             # ncu profiling results and analysis
-├── DEVGUIDE.md              # Developer reference and cheat sheet
 └── ParallelNotary.sln       # Visual Studio solution
 ```
 

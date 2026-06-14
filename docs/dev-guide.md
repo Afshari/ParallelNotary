@@ -13,6 +13,15 @@
     - [Verify files](#verify-files)
   - [Tests](#tests)
   - [Benchmark](#benchmark)
+    - [CLI reference](#cli-reference)
+    - [Run benchmark (Docker)](#run-benchmark-docker)
+    - [Run benchmark (interactive container)](#run-benchmark-interactive-container)
+    - [Notes](#notes)
+  - [Shell scripts](#shell-scripts)
+    - [delete\_files.sh](#delete_filessh)
+    - [gpg\_sign.sh](#gpg_signsh)
+    - [gpg\_verify.sh](#gpg_verifysh)
+    - [GPG benchmark workflow](#gpg-benchmark-workflow)
   - [Profiling](#profiling)
     - [ncu profiling](#ncu-profiling)
     - [nsys profiling](#nsys-profiling)
@@ -100,32 +109,125 @@ Run tests manually (inside interactive container):
 Edit `ParallelNotary_Bench/benchmark_params.json` before running:
 ```json
 {
+    "file_sizes_kb": [1],
     "file_counts": [100000, 500000, 1000000],
     "batch_sizes": [5000],
-    "threads_per_block": [32]
+    "threads_per_block": [32],
+    "exe_path": "../x64/Release/ParallelNotary",
+    "config_path": "../config.json",
+    "input_dir": "../input",
+    "output_dir": "../output",
+    "staging_dir": "../staging",
+    "results_file": "results.csv"
 }
 ```
 
-Run benchmark:
+All paths are relative to `benchmark_params.json` itself — not to where you run the script from.
+Multiple values in `file_counts`, `batch_sizes`, or `threads_per_block` run as a full sweep of all combinations.
+
+### CLI reference
+
+```bash
+# Show help and critical params to check before running
+python3 benchmark/runner.py --help
+
+# Show all parameters with descriptions and example JSON
+python3 benchmark/runner.py --list-params
+
+# Run with default params (benchmark_params.json one level up from script)
+python3 benchmark/runner.py
+
+# Run with a custom params file
+python3 benchmark/runner.py --params /path/to/benchmark_params.json
+```
+
+### Run benchmark (Docker)
+
 ```bash
 docker compose --profile bench run bench
 ```
 
-Or manually inside interactive container:
+### Run benchmark (interactive container)
+
 ```bash
 cd /app/ParallelNotary_Bench
 source .venv/bin/activate
 python3 benchmark/runner.py
 ```
 
-Results saved to `ParallelNotary_Bench/results.csv`.
+Results are saved to `results.csv` when the run completes.
 
-> For runs with 2M+ files, increase ulimit in `docker-compose.yml`:
-> set `soft` and `hard` under the `bench` service to `524288`.
+### Notes
+- Staging files in `staging/` are reused across runs — delete only if you change `file_sizes_kb`
+- For runs with 2M+ files, increase ulimit in `docker-compose.yml`: set `soft` and `hard` under the `bench` service to `524288`
+- `batch_size=5000` is optimal for performance up to 1M files
 
 See [benchmark.md](benchmark.md) for full results.
 
 ---
+
+## Shell scripts
+
+Located in `ParallelNotary_Bench/shell/`. Used for GPG baseline benchmarks and cleanup.
+
+### delete_files.sh
+
+Deletes all files with a given extension from the **current working directory**.
+
+```bash
+# navigate to the target directory first
+cd ../input
+../ParallelNotary_Bench/shell/delete_files.sh txt
+
+cd ../output
+../ParallelNotary_Bench/shell/delete_files.sh signed
+
+cd ../staging
+../ParallelNotary_Bench/shell/delete_files.sh txt
+```
+
+> Always prompts for confirmation before deleting. Cannot be undone.
+
+### gpg_sign.sh
+
+Signs all `invoice_*.txt` files in a directory using GPG (ECDSA secp256k1).
+Used to generate GPG baseline benchmark numbers for comparison against ParallelNotary.
+
+```bash
+./shell/gpg_sign.sh ../input
+```
+
+> Update the `KEY` fingerprint inside the script before running.
+> On AWS the fingerprint differs from local -- check with `gpg --list-keys`.
+
+### gpg_verify.sh
+
+Verifies GPG signatures (`.sig` files) for all invoice files in a directory.
+Run `gpg_sign.sh` first to generate the `.sig` files.
+
+```bash
+./shell/gpg_verify.sh ../input
+```
+
+### GPG benchmark workflow
+
+Full GPG comparison benchmark -- sign then verify:
+
+```bash
+cd ParallelNotary_Bench
+
+# 1. Generate files if not already done
+python3 generate/file_generator.py --count 100000 --output ../input
+
+# 2. Sign with GPG
+./shell/gpg_sign.sh ../input
+
+# 3. Verify with GPG
+./shell/gpg_verify.sh ../input
+
+# 4. Cleanup when done
+cd ../input && ../ParallelNotary_Bench/shell/delete_files.sh sig
+```
 
 ## Profiling
 
