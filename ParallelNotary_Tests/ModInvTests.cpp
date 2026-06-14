@@ -43,7 +43,7 @@ namespace ParallelNotary {
         EXPECT_EQ(h_r[3], 0xFFFFFFFFFFFFFFFFULL);
     }
 
-    // Test 4: Inverse of 0 � no inverse exists, result should be 0
+    // Test 4: Inverse of 0 - no inverse exists, result should be 0
     TEST(ModInvTests, InverseOfZero)
     {
         uint64_t h_r[4] = { 0, 0, 0, 0 };

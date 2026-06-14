@@ -2,6 +2,8 @@
 
 A GPU-accelerated file signing and verification system built in C++20 and CUDA. ParallelNotary hashes files using SHA-256 and signs them using ECDSA (secp256k1) — entirely on the GPU — achieving up to **25.7x faster signing** and **8.9x faster verification** compared to GPG on the same hardware. ECDSA (secp256k1) is implemented from scratch in CUDA.
 
+![Speedup at 2M files](docs/assets/speedup_2M.svg)
+
 ---
 
 ## Benchmark Highlights
@@ -15,9 +17,9 @@ Tested on AWS g4dn.xlarge (NVIDIA Tesla T4), batch size 5000, 1KB files:
 | 1,000,000 | 503 | 11,603 | 23.1x |
 | 2,000,000 | 1,419 | 36,539 | 25.7x |
 
-Speedup improves with scale as GPU parallelism is more fully utilized. Zero failures across all runs. Full results including verification → [BENCHMARK.md](BENCHMARK.md)
+Speedup improves with scale as GPU parallelism is more fully utilized. Zero failures across all runs. Full results including verification → [benchmark.md](docs/benchmark.md)
 
-Profiling results (ncu, batch size analysis, bottleneck findings) → [PROFILING.md](PROFILING.md)
+Profiling results (ncu, batch size analysis, bottleneck findings) → [profiling.md](docs/profiling.md)
 
 ---
 
@@ -26,7 +28,7 @@ Profiling results (ncu, batch size analysis, bottleneck findings) → [PROFILING
 ParallelNotary processes files through two multi-threaded pipelines. Each pipeline uses a thread-safe queue to pass batches of files between stages, keeping the GPU fully utilized while I/O happens in parallel.
 
 
-![Pipeline Architecture](docs/pipelines.svg)
+![Pipeline Architecture](docs/assets/pipelines.svg)
 
 **Signing pipeline:**
 - Reads plain files from `input_dir`
@@ -78,7 +80,7 @@ ParallelNotary/
 
 ## Build & Run
 
-![Build and Run](docs/build_flow.svg)
+![Build and Run](docs/assets/build_flow.svg)
 
 ### Windows (Visual Studio)
 
@@ -116,7 +118,7 @@ ParallelNotary.exe [config_dir] --verify
 > `[config_dir]` is the path to the directory containing `config.json` and `keys.json`.
 > Defaults to the current directory if not specified.
 
-For detailed commands, cleanup, and troubleshooting → [DEVGUIDE.md](DEVGUIDE.md)
+For detailed commands, cleanup, and troubleshooting → [dev-guide.md](docs/dev-guide.md)
 
 ### Configuration (`config.json`)
 ```json

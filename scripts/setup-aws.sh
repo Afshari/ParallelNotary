@@ -1,7 +1,7 @@
 #!/bin/bash
 # setup_aws.sh - AWS instance setup for ParallelNotary
 # Run once on a fresh Ubuntu 24.04 instance with Tesla T4
-# Usage: chmod +x setup_aws.sh && ./setup_aws.sh
+# Usage: chmod +x scripts/setup_aws.sh && ./scripts/setup_aws.sh
 
 set -e
 
@@ -41,13 +41,13 @@ sudo apt-get install -y \
     tmux \
     python3 \
     python3-pip \
-    python3-venv
+    python3-venv \
+    ca-certificates
 
 # ---------------------------------------------------------------------------
-# Docker
+# Docker (official repo - newer than Ubuntu default)
 # ---------------------------------------------------------------------------
 echo "[INFO] Installing Docker..."
-sudo apt-get install -y ca-certificates curl
 sudo install -m 0755 -d /etc/apt/keyrings
 sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
     -o /etc/apt/keyrings/docker.asc
@@ -59,13 +59,12 @@ $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
 sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 
 sudo apt-get update
-sudo apt-get install -y docker-ce docker-ce-cli containerd.io
-
-echo "[INFO] Installing Docker Compose plugin..."
-sudo apt-get install -y docker-compose-plugin
-
-echo "[INFO] Installing Docker buildx plugin..."
-sudo apt-get install -y docker-buildx-plugin
+sudo apt-get install -y \
+    docker-ce \
+    docker-ce-cli \
+    containerd.io \
+    docker-compose-plugin \
+    docker-buildx-plugin
 
 sudo usermod -aG docker $USER
 

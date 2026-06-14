@@ -15,4 +15,69 @@ services:
         hard: 131072
     stdin_open: true
     tty: true
-    entrypoint: /bin/bash
+    entrypoint: ["/bin/bash"]
+
+  tests:
+    image: parallelnotary:latest
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    ulimits:
+      nofile:
+        soft: 131072
+        hard: 131072
+    entrypoint: ["/app/x64/Release/ParallelNotary_Tests"]
+    profiles: ["test"]
+
+  bench:
+    image: parallelnotary:latest
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    working_dir: /app/ParallelNotary_Bench
+    entrypoint: ["/app/ParallelNotary_Bench/.venv/bin/python3", "benchmark/runner.py"]
+    profiles: ["bench"]
+
+  sign:
+    image: parallelnotary:latest
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    ulimits:
+      nofile:
+        soft: 131072
+        hard: 131072
+    entrypoint: ["/app/x64/Release/ParallelNotary", "/app"]
+    profiles: ["sign"]
+
+  verify:
+    image: parallelnotary:latest
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    ulimits:
+      nofile:
+        soft: 131072
+        hard: 131072
+    entrypoint: ["/app/x64/Release/ParallelNotary", "/app", "--verify"]
+    profiles: ["verify"]

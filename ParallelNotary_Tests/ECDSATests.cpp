@@ -94,7 +94,7 @@ namespace ParallelNotary {
 
     TEST(ECDSATests, VerifyInvalidSignature)
     {
-        // Tamper with s � should fail
+        // Tamper with s - should fail
         uint64_t h_r[4] = {
             0x98a4d3f423857b62ULL,
             0xc241d0bb727d1c20ULL,
