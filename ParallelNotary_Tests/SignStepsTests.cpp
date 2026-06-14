@@ -58,7 +58,7 @@ namespace ParallelNotary {
 
     TEST(SignStepTests, Step3_RIsNotZero)
     {
-        // Our r from Step 2 � should return 0 (not zero, continue signing)
+        // Our r from Step 2 - should return 0 (not zero, continue signing)
         uint64_t h_r[4] = {
             0x98a4d3f423857b62ULL,
             0xc241d0bb727d1c20ULL,
@@ -74,7 +74,7 @@ namespace ParallelNotary {
 
     TEST(SignStepTests, Step3_RIsZero)
     {
-        // Edge case: r == 0 � should return 1 (must retry)
+        // Edge case: r == 0 - should return 1 (must retry)
         uint64_t h_r[4] = { 0, 0, 0, 0 };
         uint32_t h_result = 99;
 
@@ -152,7 +152,7 @@ namespace ParallelNotary {
 
     TEST(SignStepTests, Step6_NoOverflow)
     {
-        // Small values � no overflow
+        // Small values - no overflow
         uint64_t h_message[4] = { 5, 0, 0, 0 };
         uint64_t h_tmp[4] = { 3, 0, 0, 0 };
         uint64_t h_inner[4] = { 0, 0, 0, 0 };

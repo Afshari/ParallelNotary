@@ -1,6 +1,6 @@
 import csv
 import json
-import os
+import argparse
 import subprocess
 import sys
 from datetime import datetime
@@ -11,23 +11,100 @@ from pathlib import Path
 # Collects per-kernel metrics: compute throughput, memory bandwidth, roofline
 # mode: "sign" or "verify"
 
-PARAMS_FILE = "profiler_params.json"
+# --------------------------------------------------------------------------------
+SCRIPT_NAME    = "run_ncu.py"
+SCRIPT_DESC    = "Runs ncu kernel profiler sweep across thread block sizes and batch sizes"
+DEFAULT_PARAMS = "profiler_params.json"
+
+PARAMS_TEMPLATE = {
+    "executable":          "Path to ParallelNotary executable  [CRITICAL - must exist before running]",
+    "config_file":         "Path to config.json",
+    "results_dir":         "Directory to write CSV results",
+    "mode":                "Profiling mode: 'sign' or 'verify'  [CRITICAL - determines which pipeline is profiled]",
+    "ncu.output_dir":      "Directory to write .ncu-rep report files",
+    "ncu.metrics":         "List of ncu metric names to collect",
+    "ncu.extra_args":      "Extra arguments passed to ncu (e.g. --target-processes all --launch-count 10)",
+    "sweep.thread_block_sizes": "List of thread block sizes to sweep",
+    "sweep.batch_sizes":   "List of batch sizes to sweep  [CRITICAL - larger batches = higher GPU utilization]",
+}
+
+PARAMS_EXAMPLE = {
+    "executable": "../x64/Release/ParallelNotary",
+    "config_file": "../config.json",
+    "results_dir": "results/ncu",
+    "ncu": {
+        "output_dir": "results/ncu",
+        "metrics": [
+            "sm__throughput.avg.pct_of_peak_sustained_elapsed",
+            "l1tex__throughput.avg.pct_of_peak_sustained_elapsed",
+            "lts__throughput.avg.pct_of_peak_sustained_elapsed",
+            "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed"
+        ],
+        "extra_args": "--target-processes all --launch-count 10"
+    },
+    "sweep": {
+        "thread_block_sizes": [32, 128],
+        "batch_sizes": [500, 2000, 5000]
+    },
+    "mode": "sign"
+}
 
 
 # --------------------------------------------------------------------------------
-def load_params() -> dict:
-    script_dir  = Path(__file__).parent.parent
-    params_path = script_dir.parent / PARAMS_FILE
+def print_list_params():
+    print(f"\n{SCRIPT_NAME} -- parameter reference")
+    print(f"Default params file: {DEFAULT_PARAMS} (two levels up from this script)")
+    print(f"Override with:       python profiler/{SCRIPT_NAME} --params /path/to/custom.json\n")
+    print("Parameters:")
+    for k, v in PARAMS_TEMPLATE.items():
+        print(f"  {k:<30} {v}")
+    print("\nExample config:")
+    print(json.dumps(PARAMS_EXAMPLE, indent=4))
+
+
+# --------------------------------------------------------------------------------
+def parse_args():
+    parser = argparse.ArgumentParser(
+        prog=SCRIPT_NAME,
+        description=SCRIPT_DESC,
+        formatter_class=argparse.RawTextHelpFormatter,
+        epilog=(
+            "Critical params to check before running:\n"
+            "  executable        -- ParallelNotary binary must exist at this path\n"
+            "  mode              -- 'sign' or 'verify'; input/output files must exist first\n"
+            "  sweep.batch_sizes -- larger batches give higher SM% readings\n\n"
+            "Note: input files must already exist before running.\n"
+            "      Run benchmark/runner.py first to generate and sign files.\n\n"
+            f"Run 'python profiler/{SCRIPT_NAME} --list-params' for full parameter reference."
+        )
+    )
+    parser.add_argument(
+        "--params", type=Path, default=None,
+        help=f"Path to profiler params JSON file (default: {DEFAULT_PARAMS} two levels up from this script)"
+    )
+    parser.add_argument(
+        "--list-params", action="store_true",
+        help="Show all parameters with descriptions and example JSON, then exit"
+    )
+    return parser.parse_args()
+
+
+# --------------------------------------------------------------------------------
+def load_params(params_path: Path) -> dict:
     if not params_path.exists():
-        print(f"ERROR: {PARAMS_FILE} not found at {params_path}")
+        print(f"ERROR: {params_path} not found")
+        print(f"Run 'python profiler/{SCRIPT_NAME} --list-params' to see expected format.")
         sys.exit(1)
     with open(params_path, "r") as f:
         return json.load(f)
 
 
 # --------------------------------------------------------------------------------
-def resolve_path(script_dir: Path, rel_path: str) -> Path:
-    return (script_dir / rel_path).resolve()
+def resolve_path(base: Path, rel_path: str) -> Path:
+    p = Path(rel_path)
+    if p.is_absolute():
+        return p
+    return (base / p).resolve()
 
 
 # --------------------------------------------------------------------------------
@@ -84,22 +161,33 @@ def parse_ncu_metrics(report_path: Path, metrics: list) -> dict:
 
 # --------------------------------------------------------------------------------
 def main():
-    script_dir = Path(__file__).parent
-    params     = load_params()
+    args = parse_args()
 
-    executable   = resolve_path(script_dir, params["executable"])
-    config_path  = resolve_path(script_dir, params["config_file"])
+    if args.list_params:
+        print_list_params()
+        sys.exit(0)
+
+    script_dir    = Path(__file__).parent
+    params_base   = script_dir.parent
+    resolved_path = args.params if args.params else params_base / DEFAULT_PARAMS
+
+    print(f"[INFO] Using params: {resolved_path}")
+
+    params = load_params(resolved_path)
+    base   = resolved_path.parent
+
+    executable   = resolve_path(base, params["executable"])
+    config_path  = resolve_path(base, params["config_file"])
     config_dir   = config_path.parent
-    results_dir  = resolve_path(script_dir, params["results_dir"])
-    ncu_out_dir  = resolve_path(script_dir, params["ncu"]["output_dir"])
+    results_dir  = resolve_path(base, params["results_dir"])
+    ncu_out_dir  = resolve_path(base, params["ncu"]["output_dir"])
     metrics      = params["ncu"]["metrics"]
     extra_args   = params["ncu"]["extra_args"]
 
     sweep              = params["sweep"]
     thread_block_sizes = sweep["thread_block_sizes"]
     batch_sizes        = sweep["batch_sizes"]
-
-    mode = params.get("mode", "sign")
+    mode               = params.get("mode", "sign")
 
     if not executable.exists():
         print(f"ERROR: executable not found: {executable}")
@@ -108,16 +196,14 @@ def main():
     results_dir.mkdir(parents=True, exist_ok=True)
     ncu_out_dir.mkdir(parents=True, exist_ok=True)
 
-    # --- CSV output ---
     timestamp  = datetime.now().strftime("%Y%m%d_%H%M%S")
     csv_path   = results_dir / f"ncu_{mode}_{timestamp}.csv"
-
     total_runs = len(thread_block_sizes) * len(batch_sizes)
     run_index  = 0
 
     metric_short_names = [m.replace(".", "_") for m in metrics]
 
-    print(f"ParallelNotary ncu profiling sweep — mode: {mode}")
+    print(f"ParallelNotary ncu profiling sweep -- mode: {mode}")
     print(f"Total runs: {total_runs}")
     print(f"Results:    {csv_path}")
     print()
@@ -125,14 +211,8 @@ def main():
     with open(csv_path, "w", newline="") as csv_file:
         writer = csv.writer(csv_file)
         writer.writerow([
-            "run",
-            "mode",
-            "threads_per_block",
-            "batch_size",
-            *metric_short_names,
-            "ncu_report",
-            "status",
-            "bound"
+            "run", "mode", "threads_per_block", "batch_size",
+            *metric_short_names, "ncu_report", "status", "bound"
         ])
 
         for threads in thread_block_sizes:
@@ -143,10 +223,8 @@ def main():
                 update_config(config_path, threads, batch)
 
                 ncu_report = ncu_out_dir / f"ncu_{mode}_t{threads}_b{batch}"
-
-                result = run_ncu(ncu_report, executable, config_dir, metrics, extra_args, mode)
-
-                status = "ok" if result.returncode == 0 else "failed"
+                result     = run_ncu(ncu_report, executable, config_dir, metrics, extra_args, mode)
+                status     = "ok" if result.returncode == 0 else "failed"
 
                 report_file   = Path(str(ncu_report) + ".ncu-rep")
                 metric_values = parse_ncu_metrics(report_file, metrics)
@@ -159,14 +237,9 @@ def main():
                     bound = "unknown"
 
                 row = [
-                    run_index,
-                    mode,
-                    threads,
-                    batch,
+                    run_index, mode, threads, batch,
                     *[f"{metric_values[m]:.2f}" for m in metrics],
-                    str(ncu_report) + ".ncu-rep",
-                    status,
-                    bound
+                    str(ncu_report) + ".ncu-rep", status, bound
                 ]
                 writer.writerow(row)
                 csv_file.flush()

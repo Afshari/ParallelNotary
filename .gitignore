@@ -11,6 +11,7 @@
 # Data
 input/*
 output/*
+notes/*
 
 # Python
 ParallelNotary_Bench/.venv/

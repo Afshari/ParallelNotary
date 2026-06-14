@@ -2,7 +2,25 @@
 
 A GPU-accelerated file signing and verification system built in C++20 and CUDA. ParallelNotary hashes files using SHA-256 and signs them using ECDSA (secp256k1) — entirely on the GPU — achieving up to **25.7x faster signing** and **8.9x faster verification** compared to GPG on the same hardware. ECDSA (secp256k1) is implemented from scratch in CUDA.
 
+![Speedup at 2M files](docs/assets/speedup_2M.svg)
+
 ---
+
+## Contents
+
+- [ParallelNotary](#parallelnotary)
+  - [Contents](#contents)
+  - [Benchmark Highlights](#benchmark-highlights)
+  - [How It Works](#how-it-works)
+  - [Project Structure](#project-structure)
+  - [Requirements](#requirements)
+  - [Build \& Run](#build--run)
+    - [Windows (Visual Studio)](#windows-visual-studio)
+    - [Linux / Docker](#linux--docker)
+    - [Run](#run)
+    - [Configuration (`config.json`)](#configuration-configjson)
+  - [Credits](#credits)
+
 
 ## Benchmark Highlights
 
@@ -15,9 +33,9 @@ Tested on AWS g4dn.xlarge (NVIDIA Tesla T4), batch size 5000, 1KB files:
 | 1,000,000 | 503 | 11,603 | 23.1x |
 | 2,000,000 | 1,419 | 36,539 | 25.7x |
 
-Speedup improves with scale as GPU parallelism is more fully utilized. Zero failures across all runs. Full results including verification → [BENCHMARK.md](BENCHMARK.md)
+Speedup improves with scale as GPU parallelism is more fully utilized. Zero failures across all runs. Full results including verification → [benchmark.md](docs/benchmark.md)
 
-Profiling results (ncu, batch size analysis, bottleneck findings) → [PROFILING.md](PROFILING.md)
+Profiling results (ncu, batch size analysis, bottleneck findings) → [profiling.md](docs/profiling.md)
 
 ---
 
@@ -26,7 +44,7 @@ Profiling results (ncu, batch size analysis, bottleneck findings) → [PROFILING
 ParallelNotary processes files through two multi-threaded pipelines. Each pipeline uses a thread-safe queue to pass batches of files between stages, keeping the GPU fully utilized while I/O happens in parallel.
 
 
-![Pipeline Architecture](docs/pipelines.svg)
+![Pipeline Architecture](docs/assets/pipelines.svg)
 
 **Signing pipeline:**
 - Reads plain files from `input_dir`
@@ -49,16 +67,16 @@ ParallelNotary/
 ├── ParallelNotary/          # Entry point (main.cpp)
 ├── ParallelNotary_CPU/      # CPU-side classes: pipelines, threads, file I/O, config
 ├── ParallelNotary_GPU/      # GPU kernels: SHA-256 hashing, ECDSA sign/verify (Math.cu)
+├── ParallelNotary_PyLib/    # Python bindings via pybind11
 ├── ParallelNotary_Tests/    # GoogleTest unit tests (167 passing)
 ├── ParallelNotary_Bench/    # Python benchmarking and profiling tools
+├── docs/                    # Benchmark results, profiling, developer guide
+├── scripts/                 # Build scripts and AWS setup
 ├── config.json              # Runtime configuration (git assume-unchanged)
 ├── keys.json                # ECDSA key pair
 ├── CMakeLists.txt           # Linux / Docker build
 ├── Dockerfile               # NVIDIA CUDA base image
 ├── docker-compose.yml       # Docker Compose configuration
-├── BENCHMARK.md             # Full benchmark results
-├── PROFILING.md             # ncu profiling results and analysis
-├── DEVGUIDE.md              # Developer reference and cheat sheet
 └── ParallelNotary.sln       # Visual Studio solution
 ```
 
@@ -78,7 +96,7 @@ ParallelNotary/
 
 ## Build & Run
 
-![Build and Run](docs/build_flow.svg)
+![Build and Run](docs/assets/build_flow.svg)
 
 ### Windows (Visual Studio)
 
@@ -116,7 +134,7 @@ ParallelNotary.exe [config_dir] --verify
 > `[config_dir]` is the path to the directory containing `config.json` and `keys.json`.
 > Defaults to the current directory if not specified.
 
-For detailed commands, cleanup, and troubleshooting → [DEVGUIDE.md](DEVGUIDE.md)
+For detailed commands, cleanup, and troubleshooting → [dev-guide.md](docs/dev-guide.md)
 
 ### Configuration (`config.json`)
 ```json

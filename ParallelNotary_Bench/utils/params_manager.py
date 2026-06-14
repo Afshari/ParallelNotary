@@ -3,9 +3,16 @@ from pathlib import Path
 
 
 class ParamsManager:
-    def __init__(self, params_path: str):
+    def __init__(self, params_path: str, base: Path = None):
         self.params_path = Path(params_path)
+        self.base = base if base else self.params_path.parent
         self._data = None
+
+    def _resolve(self, rel_path: str) -> str:
+        p = Path(rel_path)
+        if p.is_absolute():
+            return str(p)
+        return str((self.base / p).resolve())
 
     def load(self) -> dict:
         with open(self.params_path, "r") as f:
@@ -25,22 +32,19 @@ class ParamsManager:
         return self._data["threads_per_block"]
 
     def get_exe_path(self) -> str:
-        return self._data["exe_path"]
+        return self._resolve(self._data["exe_path"])
 
     def get_config_path(self) -> str:
-        return self._data["config_path"]
+        return self._resolve(self._data["config_path"])
 
     def get_input_dir(self) -> str:
-        return self._data["input_dir"]
+        return self._resolve(self._data["input_dir"])
 
     def get_output_dir(self) -> str:
-        return self._data["output_dir"]
+        return self._resolve(self._data["output_dir"])
+
+    def get_staging_dir(self) -> str:
+        return self._resolve(self._data["staging_dir"])
 
     def get_results_file(self) -> str:
         return self._data["results_file"]
-    
-    def get_staging_dir(self) -> str:
-        return self._data["staging_dir"]
-
-    def get_signed_staging_dir(self) -> str:
-        return self._data["signed_staging_dir"]
