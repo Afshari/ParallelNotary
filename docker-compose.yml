@@ -32,6 +32,7 @@ services:
       nofile:
         soft: 131072
         hard: 131072
+    working_dir: /app/x64/Release
     entrypoint: ["/app/x64/Release/ParallelNotary_Tests"]
     profiles: ["test"]
 
