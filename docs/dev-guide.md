@@ -97,7 +97,8 @@ docker compose --profile test run tests
 
 Run tests manually (inside interactive container):
 ```bash
-/app/x64/Release/ParallelNotary_Tests
+cd /app/x64/Release
+./ParallelNotary_Tests
 ```
 
 167 tests across 31 test suites. All passing on Windows and Linux.
