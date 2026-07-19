@@ -2,18 +2,24 @@ pipeline {
     agent any
 
     parameters {
-        string(
+        gitParameter(
             name: 'BRANCH',
+            type: 'PT_BRANCH',
             defaultValue: 'main',
-            description: 'Branch to build and test'
+            description: 'Select branch to build and test',
+            branchFilter: 'origin/(.*)',
+            selectedValue: 'DEFAULT',
+            sortMode: 'DESCENDING_SMART'
         )
     }
 
     stages {
         stage('Checkout') {
             steps {
-                git branch: "${params.BRANCH}",
-                    url: 'https://github.com/Afshari/ParallelNotary.git'
+                checkout scmGit(
+                    branches: [[name: "${params.BRANCH}"]],
+                    userRemoteConfigs: [[url: 'https://github.com/Afshari/ParallelNotary.git']]
+                )
             }
         }
 
